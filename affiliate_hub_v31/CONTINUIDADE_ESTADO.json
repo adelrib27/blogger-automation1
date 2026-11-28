@@ -3,13 +3,13 @@
   "project": "V31 Hub Editorial Shopee — Blogger & WordPress",
   "repository": "adelrib27/blogger-automation1",
   "branch": "main",
-  "last_checkpoint_phase": "C179_REVIEW_ENROLLMENT",
-  "continuity_protocol_phase": "C179",
-  "continuity_status": "EM_ANDAMENTO",
-  "last_updated_date": "2026-11-27",
-  "last_updated_source": "C179 C148 7/7 e Oficina #132 DRAFT verificado",
+  "last_checkpoint_phase": "C182_BLOGGER_PILOTS_REGISTERED",
+  "continuity_protocol_phase": "C182",
+  "continuity_status": "PRONTO_PARA_PROXIMA_ETAPA",
+  "last_updated_date": "2026-11-28",
+  "last_updated_source": "C182 approved CI, merged profiles, D1 SELECT and C181 monitor",
   "start_here": "SYSTEM_MASTER.md",
-  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C179_REVIEW_ENROLLMENT_2026-11-27.md",
+  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
   "source_of_truth": {
     "current_scope_file": "affiliate_hub_v31/EDITORIAL_ACTIVE_SCOPE_POLICY.json",
@@ -85,16 +85,16 @@
     }
   },
   "active_work": {
-    "phase": "C179",
-    "status": "EM_ANDAMENTO",
-    "objective": "Preparar homologação DRAFT por rota utilizando candidatos com cache exato e fatos externos verificáveis.",
-    "latest_verified_step": "PR196 integrada e C148 46078153314 PASS 7/7. Oficina #132 DRAFT_VERIFIED com idempotência e USED D1 no run 46078937783.",
-    "next_safe_step": "Buscar SKUs de fabricante no catálogo para Cozinha, Estilo e Limpeza; qualificar fonte, oferta e cache de campanha antes de armar os três canários. Confirmar metadescrição da Oficina no CMS.",
-    "blocker": "As três ofertas Blogger em cache ainda não têm evidência independente para o SKU exato. READY Casa #314 em conflito. LIVE aguarda autorização específica.",
+    "phase": "C182",
+    "status": "PRONTO_PARA_PROXIMA_ETAPA",
+    "objective": "Homologar os três pilotos Blogger restantes com fontes oficiais, conversão isolada, DRAFT assinado e replay idêntico.",
+    "latest_verified_step": "C180 46182160558: 24 candidatos, zero writes. C181 46182339685: 9/9 USED em 7 rotas. C182 PR201 integrada após 968 testes e 50 simulações. D1 28/11: 8 de 10 reservas ocupadas; três SKUs sem tentativa anterior.",
+    "next_safe_step": "Work: executar canário manual registered por rota/SKU, em série, conferir D1/R2 antes de cada um, no máximo dois novos POST Shopee na janela atual, terceira conversão somente se houver slot/cache após renovação. Confirmar assinatura, DRAFT, hash, replay, USED e SEO. Não disparar LIVE.",
+    "blocker": "Este conector GitHub não disponibiliza workflow_dispatch. Três pilotos ainda sem recibo real; SEO Oficina e READY Casa #314 pendentes; LIVE exige autorização específica.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
-    "base_main_sha": "f29977399cd372d8e69d4fbcd45458c2ccf4fa41",
+    "base_main_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
     "branch": "main",
     "evidence_links": [
       "https://github.com/adelrib27/blogger-automation1/pull/146",
@@ -182,14 +182,22 @@
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46076841121",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46078153314",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46078666505",
-      "https://github.com/adelrib27/blogger-automation1/actions/runs/46078937783"
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46078937783",
+      "https://github.com/adelrib27/blogger-automation1/pull/199",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46079576409",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182160558",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46179634178",
+      "https://github.com/adelrib27/blogger-automation1/pull/200",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182243418",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182339685",
+      "https://github.com/adelrib27/blogger-automation1/pull/201",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182526080"
     ]
   },
   "next_priorities": [
-    "Buscar SKUs de fabricante no catálogo para Cozinha, Estilo e Limpeza; qualificar fonte, oferta e cache de campanha antes de armar os três canários. Confirmar metadescrição da Oficina no CMS.",
-    "Prosseguir com a homologação DRAFT por rota. C148 confirmou 7/7 CMS e a fila 46071220811 já foi verificada.",
-    "Keep Casa #314 conflict blocked; no write or USED promotion without exact proof.",
-    "Onboard remaining routes/profiles with exact source, then LIVE only after specific authorization."
+    "Executar canários C182 registered para Cozinha, Estilo e Limpeza, respeitando orçamento compartilhado e idempotência.",
+    "Reconciliar SEO Oficina #132 sem invalidar conteúdo assinado; Casa #314 continua bloqueado sem prova exata.",
+    "Homologar cadência DRAFT e novos blogs; LIVE só após autorização específica."
   ],
   "latest_verified_checkpoint": {
     "phase": "RADAR_SCHEDULE_DRAFT_VERIFIED",
@@ -828,5 +836,57 @@
     "oficina_replay_identical": true,
     "oficina_used_d1": true,
     "oficina_meta_description_cms_unverified": true
+  },
+  "c180_trackable_supply": {
+    "status": "VERIFIED_READ_ONLY",
+    "pr": 199,
+    "merge_sha": "29bd009389eb45a1767e1c306ae090febe0e9573",
+    "ci_run": 46079576409,
+    "real_run": 46182160558,
+    "candidate_count": 24,
+    "sites": 3,
+    "external_writes": 0
+  },
+  "c181_audit_coverage": {
+    "status": "VERIFIED",
+    "pr": 200,
+    "merge_sha": "a886dd2b757d31381c1f247cb6d5dd19407c1802",
+    "ci_run": 46182243418,
+    "real_run": 46182339685,
+    "sites_checked": 7,
+    "used_checked": 9,
+    "drafts_verified": 9,
+    "external_writes": 0
+  },
+  "c182_blogger_pilots": {
+    "status": "PROFILES_MERGED_RUNTIME_PENDING",
+    "pr": 201,
+    "merge_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
+    "ci_run": 46182526080,
+    "tests": 968,
+    "simulations": 50,
+    "commercial_run": 46179634178,
+    "converted": 8,
+    "day_utc": "2026-11-28",
+    "daily_budget": 10,
+    "reservations_used_at_read": 8,
+    "available_at_read": 2,
+    "selected_skus_previous_attempts": 0,
+    "pilots": [
+      {
+        "site_key": "blogger_cozinha_sem_complicacao",
+        "sku": "shopee:950046979:22394238254"
+      },
+      {
+        "site_key": "blogger_estilo",
+        "sku": "shopee:822103155:58262355994"
+      },
+      {
+        "site_key": "blogger_limpeza",
+        "sku": "shopee:854082976:23192939658"
+      }
+    ],
+    "drafts_created_in_cycle": 0,
+    "live_changed": false
   }
 }

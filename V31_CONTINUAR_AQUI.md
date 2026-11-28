@@ -1,3 +1,7 @@
+## Retomada atual — C182 (28/11/2026)
+
+Código **V31-C182-BLOGGER-20261128**. Leia `affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md` e `affiliate_hub_v31/CONTINUIDADE_ESTADO.json`. C180 e C181 concluídas; C182 perfis integrados com CI 968/50. Próxima ação: canários manuais registered em Work, com slots D1 e verificação de replay. LIVE OFF.
+
 # V31 — Índice operacional
 
 **Fonte mestre única:** [SYSTEM_MASTER.md](SYSTEM_MASTER.md).  
