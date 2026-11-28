@@ -5,9 +5,9 @@
   "branch": "main",
   "last_checkpoint_phase": "C182_BLOGGER_PILOTS_REGISTERED",
   "continuity_protocol_phase": "C182",
-  "continuity_status": "PRONTO_PARA_PROXIMA_ETAPA",
+  "continuity_status": "EM_ANDAMENTO",
   "last_updated_date": "2026-11-28",
-  "last_updated_source": "C182 approved CI, merged profiles, D1 SELECT and C181 monitor",
+  "last_updated_source": "C182 dois pilotos Blogger com DRAFT, replay e USED",
   "start_here": "SYSTEM_MASTER.md",
   "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
@@ -86,11 +86,11 @@
   },
   "active_work": {
     "phase": "C182",
-    "status": "PRONTO_PARA_PROXIMA_ETAPA",
+    "status": "EM_ANDAMENTO",
     "objective": "Homologar os três pilotos Blogger restantes com fontes oficiais, conversão isolada, DRAFT assinado e replay idêntico.",
-    "latest_verified_step": "C180 46182160558: 24 candidatos, zero writes. C181 46182339685: 9/9 USED em 7 rotas. C182 PR201 integrada após 968 testes e 50 simulações. D1 28/11: 8 de 10 reservas ocupadas; três SKUs sem tentativa anterior.",
-    "next_safe_step": "Work: executar canário manual registered por rota/SKU, em série, conferir D1/R2 antes de cada um, no máximo dois novos POST Shopee na janela atual, terceira conversão somente se houver slot/cache após renovação. Confirmar assinatura, DRAFT, hash, replay, USED e SEO. Não disparar LIVE.",
-    "blocker": "Este conector GitHub não disponibiliza workflow_dispatch. Três pilotos ainda sem recibo real; SEO Oficina e READY Casa #314 pendentes; LIVE exige autorização específica.",
+    "latest_verified_step": "Cozinha e Estilo em DRAFT assinado, GET e SHA-256 independentes, replay e USED. Oficina #132 metadescrição AIOSEO persistida e HTML preservado. Casa #314 conflito de hash comprovado.",
+    "next_safe_step": "Reconfirmar cache específico e orçamento renovado para Limpeza. Executar só o piloto registered de Limpeza, verificar recibos e concluir C182.",
+    "blocker": "Limpeza sem cache na última leitura concluída e D1 10/10 em 28/11 UTC; Casa #314 bloqueada pelo hash divergente. LIVE aguarda autorização específica.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
@@ -191,7 +191,12 @@
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46182243418",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46182339685",
       "https://github.com/adelrib27/blogger-automation1/pull/201",
-      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182526080"
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46182526080",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46191965903",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46192480523",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46192749997",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46192834381",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46193079299"
     ]
   },
   "next_priorities": [
@@ -859,7 +864,7 @@
     "external_writes": 0
   },
   "c182_blogger_pilots": {
-    "status": "PROFILES_MERGED_RUNTIME_PENDING",
+    "status": "TWO_DRAFTS_VERIFIED_ONE_PENDING_CONVERSION_WINDOW",
     "pr": 201,
     "merge_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
     "ci_run": 46182526080,
@@ -869,24 +874,44 @@
     "converted": 8,
     "day_utc": "2026-11-28",
     "daily_budget": 10,
-    "reservations_used_at_read": 8,
-    "available_at_read": 2,
+    "reservations_used_at_read": 10,
+    "available_at_read": 0,
     "selected_skus_previous_attempts": 0,
     "pilots": [
       {
         "site_key": "blogger_cozinha_sem_complicacao",
-        "sku": "shopee:950046979:22394238254"
+        "sku": "shopee:950046979:22394238254",
+        "run_id": 46192480523,
+        "draft_id": "9087627182400407768",
+        "html_sha256": "8fcc679853266e207aa75830cc5804f89ae480a490972fc163d783720ec2a7e3",
+        "d1_status": "USED",
+        "replay_verified": true
       },
       {
         "site_key": "blogger_estilo",
-        "sku": "shopee:822103155:58262355994"
+        "sku": "shopee:822103155:58262355994",
+        "run_id": 46192834381,
+        "draft_id": "814808641823310316",
+        "html_sha256": "848701edb6b49fa6f77bbf5cfc2fba9c0f4db6b35a49050afb6efac0b2ee2661",
+        "d1_status": "USED",
+        "replay_verified": true
       },
       {
         "site_key": "blogger_limpeza",
         "sku": "shopee:854082976:23192939658"
       }
     ],
-    "drafts_created_in_cycle": 0,
-    "live_changed": false
+    "drafts_created_in_cycle": 2,
+    "live_changed": false,
+    "oficina_seo": {
+      "post_id": 132,
+      "aioseo_description_verified": true,
+      "html_unchanged": true
+    },
+    "casa_collision": {
+      "post_id": 314,
+      "state": "CONFLICTING_DRAFT_HTML",
+      "job_status": "READY"
+    }
   }
 }
