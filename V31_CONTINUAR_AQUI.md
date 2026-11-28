@@ -19,7 +19,11 @@ O motor universal possui **7 rotas editoriais cadastradas**: quatro Blogger (Mó
 
 Os **24 IDs indisponíveis** descritos em `affiliate_hub_v31/EDITORIAL_DELETED_BLOGGER_TOMBSTONES_C143.json` permanecem bloqueados. O sistema não tenta reativá-los nem recriar seus writers, crons ou campanhas.
 
-## Posição atual — C178 fila comercial comprovada (27/11/2026)
+## Posição atual — C182 pilotos Blogger
+
+Código `V31-C182-BLOGGER-20261128`. Cozinha e Estilo concluíram DRAFT com replay e USED. Limpeza segue pendente de nova janela de conversão. A metadescrição da Oficina #132 foi confirmada no AIOSEO, e a Casa #314 tem colisão de hash comprovada. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md).
+
+## Posição anterior — C178 fila comercial comprovada (27/11/2026)
 
 Código `V31-C178-COMERCIAL-46071220811`. Fila `46071220811` concluiu com 7 conversões, D1 10/10 e snapshot R2 verificado. PR 195 integrada com isolamento das credenciais Casa/Oficina. Após configurar a credencial Oficina no ambiente protegido, retomar pelo canário C148. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C177_READY_RECONCILIATION_2026-11-27.md#retomada-c178--fila-comercial-comprovada-e-acesso-oficina-pendente).
 
