@@ -17,3 +17,14 @@ Nenhum dos três estava convertido na amostra C180. O orçamento operacional con
 - [Readiness 46191965903](https://github.com/adelrib27/blogger-automation1/actions/runs/46191965903) confirmou os três SKUs elegíveis e sem cache da respectiva campanha. D1 confirmou oito reservas e nenhum histórico para os três pares. [Cozinha 46192480523](https://github.com/adelrib27/blogger-automation1/actions/runs/46192480523) foi o primeiro canário registered aceito. O envio pelo campo SKU com Enter emitiu confirmação do GitHub.
 - Oficina #132 recebeu descrição própria no AIOSEO. Após reabrir o editor, a prévia SERP mostrou o valor gravado. GET posterior confirmou draft, mesmo slug e HTML idêntico.
 - Casa #314 continua em draft. Confronto direto confirma HTML CMS diferente do envelope R2 para o mesmo SKU. CMS SHA-256 `f87330fcc9a00c9d9a564f60385a56327af87e3bdaf828022cdc8013b2d2c987`; envelope/D1 SHA-256 `c2b8bb85f453c43b37b50ebf8dae9c59522870cc4d0291824fd981f45bd0e495`. Tratar o pacote como bloqueado por colisão; manter o artigo e o envelope para auditoria. Não promover para USED nem repetir POST.
+
+## Rascunhos verificados e orçamento
+
+| Rota | Execução | DRAFT | SHA-256 | D1 |
+|---|---|---|---|---|
+| Cozinha Sem Complicação | [46192480523](https://github.com/adelrib27/blogger-automation1/actions/runs/46192480523) | 9087627182400407768 | `8fcc679853266e207aa75830cc5804f89ae480a490972fc163d783720ec2a7e3` | USED |
+| Estilo no Dia a Dia | [46192834381](https://github.com/adelrib27/blogger-automation1/actions/runs/46192834381) | 814808641823310316 | `848701edb6b49fa6f77bbf5cfc2fba9c0f4db6b35a49050afb6efac0b2ee2661` | USED |
+
+- Ambos tiveram revisão factual (três fatos marcados por artigo), pacote assinado, contexto SEO assinado, leitura independente do Blogger e SHA-256 exato do conteúdo igual ao R2 e ao D1. Replay idêntico. Links internos do próprio site, imagem Shopee com alt e link afiliado patrocinado. A API verificada não expõe a descrição de pesquisa do Blogger. O writer grava título, HTML e rótulo de idempotência.
+- [Readiness 46192749997](https://github.com/adelrib27/blogger-automation1/actions/runs/46192749997) confirmou cache novo da Cozinha e ausência de cache do SKU Estilo imediatamente antes do canário Estilo. D1 28/11 UTC chegou a 10/10; as duas reservas novas foram para as duas rotas verificadas.
+- Limpeza Inteligente: conferir [readiness 46193079299](https://github.com/adelrib27/blogger-automation1/actions/runs/46193079299). Se o SKU continuar sem cache, próximo disparo apenas em nova janela UTC, após reconferir D1 e R2. Via navegador do GitHub: workflow na main, task registered, rota `blogger_limpeza`, SKU `shopee:854082976:23192939658`, Enter no campo SKU; exigir alerta e run ID novo. Nunca repetir Cozinha ou Estilo. LIVE OFF.
