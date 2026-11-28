@@ -16,7 +16,6 @@ from . import automatic_wordpress_drafts as wordpress
 from .d1_http_runner import CloudflareD1HTTPRunner
 from .editorial_scope_validation import is_route_in_active_scope
 from .routing import sites
-from .site_request_queue import load_requests
 
 MAX_USED_JOBS_PER_SITE = 40
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
@@ -119,14 +118,19 @@ def _blogger_outcome(job: dict, route: dict, service) -> str:
 
 def audit(*, query=None, requests=None, routes=None,
           blogger_service_factory=None, wordpress_client_factory=None) -> dict:
-    """Consulta até 40 jobs USED por demanda real e verifica cada CMS por GET.
+    """Consulta até 40 jobs USED por rota ativa e verifica cada CMS por GET.
 
     Fábricas injetáveis permitem testes sem credenciais, rede ou writes.
     Nenhum resultado vazio é representado como artigo confirmado.
     """
     registry = sites() if routes is None else routes
-    active = load_requests() if requests is None else requests
-    if not isinstance(registry, dict) or not isinstance(active, list):
+    if not isinstance(registry, dict):
+        raise DraftPilotAuditError("audit_registry_invalid")
+    # A pilot-only/staged route may already have a signed USED receipt.
+    # Audit every active registered route, independently of editorial enrollment.
+    active = ([{"site_key": key} for key, route in sorted(registry.items())
+               if is_route_in_active_scope(route)] if requests is None else requests)
+    if not isinstance(active, list):
         raise DraftPilotAuditError("audit_registry_invalid")
     if len(active) > 100:
         raise DraftPilotAuditError("too_many_audit_sites")

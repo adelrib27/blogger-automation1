@@ -159,6 +159,23 @@ class V31DraftPilotAuditTests(unittest.TestCase):
                   requests=[{"site_key":"blogger_ar_condicionado_sem_duvidas"}],
                   query=lambda sql, params: [])
 
+    def test_default_scope_includes_staged_pilots_without_enabling_requests(self):
+        from affiliate_hub_v31.editorial_scope_validation import is_route_in_active_scope
+        expected = {key for key, route in self.sites.items() if is_route_in_active_scope(route)}
+        oficina = "wordpress_oficina_garagem"
+        calls = []
+        def query(sql, params):
+            self.assertTrue(sql.strip().upper().startswith("SELECT"))
+            calls.append(params[0])
+            return [used(self.sites[oficina])] if params[0] == oficina else []
+        report = audit(routes=self.sites, query=query,
+                       wordpress_client_factory=lambda key: FakeWordPress(self.sites[key]))
+        self.assertEqual(set(calls), expected)
+        self.assertEqual(report["sites_checked"], len(expected))
+        self.assertEqual(report["drafts_verified"], 1)
+        self.assertFalse(report["automatic_live_authorized"])
+        self.assertEqual(report["cms_writes"], 0)
+
     def test_no_requests_is_not_a_verified_draft(self):
         report = audit(routes=self.sites, requests=[],
                        query=lambda sql, params: self.fail("unexpected SELECT"))
