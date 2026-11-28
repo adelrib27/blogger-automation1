@@ -7,7 +7,15 @@ on:
         required: true
         type: choice
         default: signing
-        options: [signing, storage, readiness, blogger, wordpress, oficina]
+        options: [signing, storage, readiness, blogger, wordpress, oficina, registered]
+      site_key:
+        description: 'Rota registrada (task=registered)'
+        required: false
+        type: string
+      pilot_sku:
+        description: 'SKU reservado no perfil (task=registered)'
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -181,4 +189,13 @@ jobs:
       site_key: wordpress_oficina_garagem
       pilot: true
       pilot_sku: shopee:1027399414:22499152341
+    secrets: inherit
+
+  registered:
+    if: inputs.task == 'registered' && github.repository == 'adelrib27/blogger-automation1' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/v31_independent_review_draft.yml
+    with:
+      site_key: ${{ inputs.site_key }}
+      pilot: true
+      pilot_sku: ${{ inputs.pilot_sku }}
     secrets: inherit
