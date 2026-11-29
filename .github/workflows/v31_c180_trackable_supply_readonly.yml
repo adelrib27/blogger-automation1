@@ -27,10 +27,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install 'boto3>=1.36,<2' 'cryptography>=42'
       - run: python -m unittest affiliate_hub_v31.tests.test_c180_trackable_supply -v
-      - name: R2 GET and SQLite read-only, no Shopee or CMS credentials
+      - name: R2 GET, SQLite and D1 SELECT only, no Shopee or CMS credentials
         env:
           V31_EDITORIAL_R2_ACCOUNT_ID: ${{ vars.V31_EDITORIAL_R2_ACCOUNT_ID }}
           V31_EDITORIAL_R2_BUCKET: ${{ vars.V31_EDITORIAL_R2_BUCKET }}
           V31_EDITORIAL_R2_ACCESS_KEY_ID: ${{ secrets.V31_EDITORIAL_R2_ACCESS_KEY_ID }}
           V31_EDITORIAL_R2_SECRET_ACCESS_KEY: ${{ secrets.V31_EDITORIAL_R2_SECRET_ACCESS_KEY }}
+          V31_D1_ACCOUNT_ID: ${{ vars.V31_EDITORIAL_R2_ACCOUNT_ID }}
+          V31_D1_DATABASE_ID: 9bfce7a4-6167-4bfc-a65e-a74c1a34f064
+          V31_D1_API_TOKEN: ${{ secrets.V31_D1_API_TOKEN }}
         run: python -m affiliate_hub_v31.trackable_supply
