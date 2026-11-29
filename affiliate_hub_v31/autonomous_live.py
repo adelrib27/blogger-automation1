@@ -8,13 +8,14 @@ import re
 import tempfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 from . import automatic_blogger_drafts as blogger
 from . import automatic_wordpress_drafts as wordpress
 from .article_commerce import _single_verified_offer
 from .autonomous_review import ANGLE, verify_affiliate_target, verify_image
 from .catalog import Catalog
-from .d1_http_runner import CloudflareD1HTTPRunner
+from .d1_http_runner import CloudflareD1HTTPRunner, D1HTTPError
 from .d1_universal_ready import UniversalD1ReadyState
 from .final_fact_gate import scan_final_html
 from .independent_review import _official_storage
@@ -288,6 +289,17 @@ def main():
                     frames.append(f"{source.stem}:{traceback_cursor.tb_lineno}")
                 traceback_cursor = traceback_cursor.tb_next
             print("radar_preflight_source=" + ">".join(frames))
+            cause = error
+            for _ in range(6):
+                if isinstance(cause, D1HTTPError) and re.fullmatch(r"d1_[a-z_]+", str(cause)):
+                    print(f"radar_preflight_d1={cause}")
+                elif isinstance(cause, HTTPError) and type(cause.code) is int:
+                    print(f"radar_preflight_http_status={cause.code}")
+                elif isinstance(cause, (URLError, TimeoutError)):
+                    print("radar_preflight_transport_error")
+                cause = cause.__cause__ or cause.__context__
+                if cause is None:
+                    break
         return 1
     print(json.dumps(result))
     return 0
