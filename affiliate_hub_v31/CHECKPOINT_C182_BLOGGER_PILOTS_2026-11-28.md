@@ -29,3 +29,14 @@ Nenhum dos três estava convertido na amostra C180. O orçamento operacional con
 - [Readiness 46192749997](https://github.com/adelrib27/blogger-automation1/actions/runs/46192749997) confirmou cache novo da Cozinha e ausência de cache do SKU Estilo imediatamente antes do canário Estilo. D1 28/11 UTC chegou a 10/10; as duas reservas novas foram para as duas rotas verificadas.
 - Limpeza Inteligente: conferir [readiness 46193079299](https://github.com/adelrib27/blogger-automation1/actions/runs/46193079299). Se o SKU continuar sem cache, próximo disparo apenas em nova janela UTC, após reconferir D1 e R2. Via navegador do GitHub: workflow na main, task registered, rota `blogger_limpeza`, SKU `shopee:854082976:23192939658`, Enter no campo SKU; exigir alerta e run ID novo. Nunca repetir Cozinha ou Estilo. LIVE OFF.
 - Readiness 46193079299 concluiu com cache de Limpeza ausente. Retomada única agendada para 28/11 às 21h05 de Brasília (29/11 00h05 UTC), com nova leitura D1/R2 e verificação de run ID antes de considerar o terceiro piloto executado.
+
+
+## Retomada exclusiva Limpeza — bloqueio de navegador (28/11/2026 BRT / 29/11 UTC)
+
+- Escopo preservado: não foram repetidos Cozinha `46192480523` nem Estilo `46192834381`; nenhum POST Blogger, nenhuma conversão, nenhuma mudança em LIVE e nenhuma alteração no artigo Casa #314.
+- D1 consultado antes de qualquer ação. O SKU `shopee:854082976:23192939658` não possui tentativa histórica; não há READY/USED correspondente. As únicas linhas da campanha limpeza eram outros SKUs em 27/11 e 28/11 UTC.
+- Orçamento confirmado: 28/11 UTC terminou em 10/10; a nova janela 29/11 UTC ainda não tinha reservas na leitura, portanto havia vaga potencial.
+- O workflow correto foi aberto em `adelrib27/blogger-automation1` na main, mas o navegador disponível estava sem sessão autenticada: a interface exibiu `Sign in` e não apresentou `Run workflow`.
+- Por essa razão, `task=readiness` não pôde ser disparada e o cache exato não foi reavaliado. Consequentemente, `task=registered` também não foi enviada e não existe run ID novo.
+- Bloqueio específico: **GITHUB_BROWSER_AUTH_SESSION_UNAVAILABLE**. Conforme a proteção operacional, não foi criado gatilho alternativo, commit de disparo, chamada API de workflow nem repetição de POST.
+- Próxima ação segura: retomar somente com navegador GitHub autenticado; executar primeiro `task=readiness` para `blogger_limpeza` e o SKU indicado. Apenas com cache exato ou vaga confirmada e ausência de tentativa não conciliada, executar `task=registered`, exigir run ID novo e então auditar Blogger, R2, hash, replay e D1 USED.
