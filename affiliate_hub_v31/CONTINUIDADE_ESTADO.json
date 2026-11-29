@@ -5,7 +5,7 @@
   "branch": "main",
   "last_checkpoint_phase": "C182_BLOGGER_PILOTS_REGISTERED",
   "continuity_protocol_phase": "C182",
-  "continuity_status": "EM_ANDAMENTO",
+  "continuity_status": "BLOQUEADO",
   "last_updated_date": "2026-11-28",
   "last_updated_source": "C182 retomada exclusiva Limpeza: D1 conferido; bloqueio por navegador GitHub sem sessão autenticada",
   "start_here": "SYSTEM_MASTER.md",
@@ -86,7 +86,7 @@
   },
   "active_work": {
     "phase": "C182",
-    "status": "BLOQUEADO_POR_SESSAO_GITHUB",
+    "status": "BLOQUEADO",
     "objective": "Homologar os três pilotos Blogger restantes com fontes oficiais, conversão isolada, DRAFT assinado e replay idêntico.",
     "latest_verified_step": "Cozinha e Estilo em DRAFT assinado, GET e SHA-256 independentes, replay e USED. Oficina #132 metadescrição AIOSEO persistida e HTML preservado. Casa #314 conflito de hash comprovado.",
     "next_safe_step": "Com navegador GitHub autenticado, disparar somente readiness para blogger_limpeza e SKU shopee:854082976:23192939658; depois registered apenas se cache exato ou vaga confirmada sem tentativa não conciliada. Exigir run ID novo e auditar Blogger/R2/D1.",
@@ -928,7 +928,12 @@
       "alternate_trigger_created": false,
       "blogger_post_created": false,
       "live_changed": false,
-      "casa_314_changed": false
+      "casa_314_changed": false,
+      "continuity_status_repair": {
+        "failed_run": 46204917817,
+        "reason": "continuity_status_mismatch",
+        "repair": "canonical BLOQUEADO in root and active_work; specific blocker preserved"
+      }
     }
   }
 }
