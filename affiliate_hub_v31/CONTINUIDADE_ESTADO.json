@@ -7,7 +7,7 @@
   "continuity_protocol_phase": "C182",
   "continuity_status": "EM_ANDAMENTO",
   "last_updated_date": "2026-11-28",
-  "last_updated_source": "C182 dois pilotos Blogger com DRAFT, replay e USED",
+  "last_updated_source": "C182 retomada exclusiva Limpeza: D1 conferido; bloqueio por navegador GitHub sem sessão autenticada",
   "start_here": "SYSTEM_MASTER.md",
   "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
@@ -86,11 +86,11 @@
   },
   "active_work": {
     "phase": "C182",
-    "status": "EM_ANDAMENTO",
+    "status": "BLOQUEADO_POR_SESSAO_GITHUB",
     "objective": "Homologar os três pilotos Blogger restantes com fontes oficiais, conversão isolada, DRAFT assinado e replay idêntico.",
     "latest_verified_step": "Cozinha e Estilo em DRAFT assinado, GET e SHA-256 independentes, replay e USED. Oficina #132 metadescrição AIOSEO persistida e HTML preservado. Casa #314 conflito de hash comprovado.",
-    "next_safe_step": "Reconfirmar cache específico e orçamento renovado para Limpeza. Executar só o piloto registered de Limpeza, verificar recibos e concluir C182.",
-    "blocker": "Limpeza sem cache na última leitura concluída e D1 10/10 em 28/11 UTC; Casa #314 bloqueada pelo hash divergente. LIVE aguarda autorização específica.",
+    "next_safe_step": "Com navegador GitHub autenticado, disparar somente readiness para blogger_limpeza e SKU shopee:854082976:23192939658; depois registered apenas se cache exato ou vaga confirmada sem tentativa não conciliada. Exigir run ID novo e auditar Blogger/R2/D1.",
+    "blocker": "GITHUB_BROWSER_AUTH_SESSION_UNAVAILABLE: workflow aberto na main, mas interface exibiu Sign in e não ofereceu Run workflow. D1: SKU sem tentativa/USED; 28/11 UTC 10/10, 29/11 UTC sem reservas na leitura; cache exato não pôde ser reavaliado porque readiness não foi disparada. LIVE OFF; Casa #314 preservada.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
@@ -864,7 +864,7 @@
     "external_writes": 0
   },
   "c182_blogger_pilots": {
-    "status": "TWO_DRAFTS_VERIFIED_ONE_PENDING_CONVERSION_WINDOW",
+    "status": "LIMPEZA_BLOCKED_GITHUB_BROWSER_AUTH",
     "pr": 201,
     "merge_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
     "ci_run": 46182526080,
@@ -872,10 +872,10 @@
     "simulations": 50,
     "commercial_run": 46179634178,
     "converted": 8,
-    "day_utc": "2026-11-28",
+    "day_utc": "2026-11-29",
     "daily_budget": 10,
-    "reservations_used_at_read": 10,
-    "available_at_read": 0,
+    "reservations_used_at_read": 0,
+    "available_at_read": 10,
     "selected_skus_previous_attempts": 0,
     "pilots": [
       {
@@ -912,6 +912,23 @@
       "post_id": 314,
       "state": "CONFLICTING_DRAFT_HTML",
       "job_status": "READY"
+    },
+    "current_check": {
+      "checked_at_local": "2026-11-28",
+      "checked_day_utc": "2026-11-29",
+      "sku": "shopee:854082976:23192939658",
+      "historical_attempt_or_used": false,
+      "previous_day_reservations": 10,
+      "current_utc_window_reservations_at_read": 0,
+      "exact_cache_rechecked": false,
+      "readiness_dispatched": false,
+      "registered_dispatched": false,
+      "new_run_id": null,
+      "blocker": "GITHUB_BROWSER_AUTH_SESSION_UNAVAILABLE",
+      "alternate_trigger_created": false,
+      "blogger_post_created": false,
+      "live_changed": false,
+      "casa_314_changed": false
     }
   }
 }
