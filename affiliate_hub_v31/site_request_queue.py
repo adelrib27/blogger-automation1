@@ -441,3 +441,48 @@ def main()->int:
 
 if __name__=="__main__":
     raise SystemExit(main())
+
+
+def radar_scheduled_sites(profiles, *, dedicated, candidates=()):
+    """Reserve Radar's automatic DRAFT+LIVE pipeline for 11:30 Recife.
+    Other routes and manual calls are unchanged. Never grant a new rollout.
+    """
+    radar = "wordpress_radartechbr"
+    active = (os.environ.get("V31_AUTOLIVE_ACTIVE") == "true" and
+              os.environ.get("V31_AUTOLIVE_PILOT_SITE") == radar)
+    if not dedicated:
+        return [key for key in candidates if not (active and key == radar)]
+    if not active:
+        return []
+    permitted = autonomous_sites_for_writes()
+    if scheduled_draft_pilot(profiles) == radar:
+        permitted = permitted | {radar}
+    return [radar] if radar in permitted and radar in profiles else []
+
+
+def radar_live_slot_status(query, *, now_epoch):
+    """Cheap read-only suppression; the signed LIVE claim remains authoritative."""
+    from .routing import sites
+    radar = "wordpress_radartechbr"
+    route = sites()[radar]
+    policy = json.loads(Path(__file__).with_name("autonomous_live_radar_pilot_policy.json").read_text(encoding="utf-8"))
+    limits = policy["sites"][radar]
+    rows = query("""SELECT MAX(created_epoch) AS latest,
+        COALESCE(SUM(CASE WHEN created_epoch>=? THEN 1 ELSE 0 END),0) AS today,
+        COALESCE(SUM(CASE WHEN status IN ('CLAIMED','FAILED') THEN 1 ELSE 0 END),0) AS unresolved
+        FROM v31_autonomous_live_attempts WHERE site_key=? AND campaign=?""",
+        (now_epoch-now_epoch%86400,radar,route["campaign"]))
+    if (not isinstance(rows,list) or len(rows)!=1 or
+            set(rows[0])!={"latest","today","unresolved"} or
+            any(type(rows[0][k]) is not int or rows[0][k]<0 for k in ("today","unresolved")) or
+            (rows[0]["latest"] is not None and
+             (type(rows[0]["latest"]) is not int or rows[0]["latest"]<0))):
+        raise ValueError("radar_live_slot_untrusted")
+    row=rows[0]
+    if row["unresolved"]:
+        return "RECONCILIATION_REQUIRED"
+    if row["today"]>=limits["max_attempts_per_utc_day"]:
+        return "DAILY_CAP"
+    if row["latest"] is not None and now_epoch-row["latest"]<limits["minimum_interval_seconds"]:
+        return "MINIMUM_INTERVAL"
+    return "DUE"
