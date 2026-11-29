@@ -23,9 +23,13 @@ from .private_ready_envelope import ImmutablePrivateReadyEnvelope
 from .r2_private_ready_backend import R2PrivateReadyBackend
 from .reviewed_ready_promotion import _offer_in_same_html
 from .routing import sites
+from .wordpress_category_routing import verify_remote_category, check_post_category
+from .wordpress_editorial_seo import seo_adapter, verify_seo_readback
 from .universal_evidence_ready import _fingerprint
 
 POLICY_PATH = Path(__file__).with_name("autonomous_live_policy.json")
+RADAR_POLICY_PATH = Path(__file__).with_name("autonomous_live_radar_pilot_policy.json")
+RADAR = "wordpress_radartechbr"
 
 
 class LivePolicyError(ValueError):
@@ -51,6 +55,38 @@ def approved_policy(site_key, *, policy_path=POLICY_PATH, env=None):
         if type(rules[name]) is not int or not low <= rules[name] <= high:
             raise LivePolicyError("live_policy_limits_invalid")
     return digest, rules
+
+
+def radar_pilot_gate(site_key, *, env, preflight=False):
+    if (site_key != RADAR or env.get("V31_AUTOLIVE_PILOT_SITE") != RADAR
+            or env.get("V31_AUTODRAFT_ACTIVE") != "true"):
+        raise LivePolicyError("radar_live_pilot_scope_not_armed")
+    if not preflight and env.get("V31_AUTOLIVE_ACTIVE") != "true":
+        raise LivePolicyError("radar_live_pilot_not_armed")
+    return approved_policy(site_key, policy_path=RADAR_POLICY_PATH, env=env)
+
+
+def attempt_window_readonly(state, *, tenant, fingerprint, post_id, limits, now):
+    site, campaign = tenant["site_key"], tenant["campaign"]
+    rows = state._call("""SELECT
+        EXISTS (SELECT 1 FROM v31_ready_jobs j JOIN v31_verified_evidence e
+          ON e.site_key=j.site_key AND e.campaign=j.campaign
+          AND e.product_key=j.product_key AND e.evidence_sha256=j.evidence_sha256
+          WHERE j.site_key=? AND j.campaign=? AND j.fingerprint=? AND j.status='USED'
+          AND e.verified_epoch<=? AND e.expires_epoch>?) AS fresh,
+        EXISTS (SELECT 1 FROM v31_autonomous_live_attempts
+          WHERE site_key=? AND campaign=? AND (status IN ('CLAIMED','FAILED')
+          OR created_epoch>? OR fingerprint=? OR post_id=?)) AS paused,
+        (SELECT count(*) FROM v31_autonomous_live_attempts
+          WHERE site_key=? AND campaign=? AND created_epoch>=?) AS used""",
+        (site,campaign,fingerprint,now,now,site,campaign,
+         now-limits["minimum_interval_seconds"],fingerprint,post_id,
+         site,campaign,now-now%86400))
+    if (len(rows)!=1 or set(rows[0])!={"fresh","paused","used"}
+            or any(type(rows[0][k]) is not int for k in rows[0])
+            or rows[0]["fresh"]!=1 or rows[0]["paused"]!=0
+            or not 0<=rows[0]["used"]<limits["max_attempts_per_utc_day"]):
+        raise LivePolicyError("live_preflight_window_unavailable")
 
 
 def claim_attempt(state, *, tenant, fingerprint, post_id, digest, limits, now):
@@ -118,9 +154,13 @@ def _cms(route, home, post_id, wordpress_client, blogger_service):
 
 def release(*, site_key, post_id, fingerprint, catalog, state, envelope,
             expected_html_sha256,
-            policy_path=POLICY_PATH, env=None, wordpress_client=None, blogger_service=None):
+            policy_path=POLICY_PATH, env=None, wordpress_client=None, blogger_service=None,
+            radar_pilot=False, preflight=False):
     env = os.environ if env is None else env
-    digest, limits = approved_policy(site_key, policy_path=policy_path, env=env)
+    if preflight and not radar_pilot:
+        raise LivePolicyError("live_preflight_scope_invalid")
+    digest, limits = (radar_pilot_gate(site_key, env=env, preflight=preflight)
+                      if radar_pilot else approved_policy(site_key, policy_path=policy_path, env=env))
     route = sites().get(site_key)
     if (not route or route["publish_enabled"] is not False
             or not re.fullmatch(r"[0-9]{1,24}", post_id)
@@ -149,10 +189,23 @@ def release(*, site_key, post_id, fingerprint, catalog, state, envelope,
     words = re.findall(r"\b[\wÀ-ÿ]+\b", " ".join([*scan.unbound, *scan.facts.values()]))
     if len(words) < limits["minimum_article_words"]:
         raise LivePolicyError("live_editorial_length_insufficient")
+    category_id = None
+    seo = None
+    if radar_pilot:
+        if wordpress_client is None:
+            username, password = wordpress.credentials_for(site_key)
+            wordpress_client = wordpress.WordPressRestClient(base_url=route["identifier"], username=username, application_password=password)
+        category_id = verify_remote_category(wordpress_client, route, review.get("wordpress_category"))
+        seo = review.get("wordpress_seo")
+        if category_id is None or not isinstance(seo, dict) or seo.get("adapter") != seo_adapter(route):
+            raise LivePolicyError("radar_live_signed_seo_or_category_missing")
     read, publish, live_status = _cms(route, review["site_url"], post_id, wordpress_client, blogger_service)
 
     def exact(status):
         post = read()
+        if radar_pilot:
+            check_post_category(post, category_id)
+            verify_seo_readback(post, seo)
         if route["platform"] == "blogger":
             marker = "v31-" + fingerprint[:32]
             is_ours = (marker in (post.get("labels") or [])
@@ -166,6 +219,11 @@ def release(*, site_key, post_id, fingerprint, catalog, state, envelope,
 
     if not exact("draft"):
         raise LivePolicyError("live_draft_bytes_changed")
+    if preflight:
+        attempt_window_readonly(state, tenant=tenant, fingerprint=fingerprint, post_id=post_id,
+                                limits=limits, now=int(time.time()))
+        return {"status": "LIVE_PREFLIGHT_PASS_NO_WRITES", "site_key": site_key,
+                "post_id": post_id, "policy_sha256": digest, "html_sha256": job["html_sha256"]}
     if not claim_attempt(state, tenant=tenant, fingerprint=fingerprint, post_id=post_id,
                          digest=digest, limits=limits, now=int(time.time())):
         raise LivePolicyError("live_attempt_paused_or_rate_limited")
@@ -187,15 +245,22 @@ def release(*, site_key, post_id, fingerprint, catalog, state, envelope,
 def main():
     parser = argparse.ArgumentParser(description="Publicação V31 regida por política autorizada")
     parser.add_argument("--execute-approved-policy", action="store_true", required=True)
-    parser.parse_args()
+    parser.add_argument("--radar-pilot", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
+    args = parser.parse_args()
     try:
         proof = json.loads(os.environ.get("V31_VERIFIED_DRAFT", ""))
         site_key = proof["site_key"]
         if proof.get("status") != "DRAFT_VERIFIED":
             raise LivePolicyError("live_requires_verified_draft")
-        approved_policy(site_key)
+        if args.radar_pilot:
+            radar_pilot_gate(site_key, env=os.environ, preflight=args.preflight)
+        elif args.preflight:
+            raise LivePolicyError("live_preflight_scope_invalid")
+        else:
+            approved_policy(site_key)
         storage = _official_storage()
-        state = UniversalD1ReadyState(CloudflareD1HTTPRunner.from_environment(allow_mutations=True))
+        state = UniversalD1ReadyState(CloudflareD1HTTPRunner.from_environment(allow_mutations=not args.preflight))
         envelope = ImmutablePrivateReadyEnvelope(backend=R2PrivateReadyBackend(storage))
         with tempfile.TemporaryDirectory(prefix="v31-approved-live-") as directory:
             path = Path(directory) / "catalog.sqlite3"
@@ -205,7 +270,8 @@ def main():
                 result = release(site_key=site_key, post_id=proof["draft_id"],
                                  fingerprint=proof["fingerprint"], catalog=catalog,
                                  state=state, envelope=envelope,
-                                 expected_html_sha256=proof["html_sha256"])
+                                 expected_html_sha256=proof["html_sha256"],
+                                 radar_pilot=args.radar_pilot, preflight=args.preflight)
     except LivePolicyError as error:
         print(str(error))
         return 1
