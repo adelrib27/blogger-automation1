@@ -1,3 +1,7 @@
+## Retomada atual — C186 Radar 11h30 (29/11/2026)
+
+Código **V31-C186-RADAR-1130-20261129**. PR207 integrada, 980 testes/50 simulações. Radar LIVE exclusivo, cron diário 14h30 UTC = 11h30 Recife. #406 publicado em 29/11 01h31; preservar cap e intervalo, sem repetir hoje. Observar próximo ciclo e nova pauta original. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C186_RADAR_1130_2026-11-29.md).
+
 ## Retomada atual — C185 Radar LIVE piloto (29/11/2026 UTC)
 
 Código **V31-C185-RADAR-LIVE-20261129**. Prioridade exclusiva Radar, C184 PR203 estacionada. PR204 integrada com 976 testes/50 simulações. Política Radar separada, hash 65a063ff534159da09f182318aed63fb6edd4f94c1762312be2ae633daa2642e, 1 tentativa/dia e 24h. LIVE não armado. Próximo: Work validar ambiente protegido, preflight e ativação explícita somente Radar, primeira publicação do DRAFT #406 com recibo. Política geral continua pendente. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C185_RADAR_LIVE_PILOT_2026-11-29.md).

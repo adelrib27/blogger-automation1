@@ -3,13 +3,13 @@
   "project": "V31 Hub Editorial Shopee — Blogger & WordPress",
   "repository": "adelrib27/blogger-automation1",
   "branch": "main",
-  "last_checkpoint_phase": "C185_RADAR_LIVE_PILOT_PREPARED",
-  "continuity_protocol_phase": "C185",
+  "last_checkpoint_phase": "C186_RADAR_LIVE_1130_DEPLOYED",
+  "continuity_protocol_phase": "C186",
   "continuity_status": "EM_ANDAMENTO",
   "last_updated_date": "2026-11-29",
-  "last_updated_source": "C185 LIVE Radar #406 verificado no workflow, no WordPress, na URL pública e no D1.",
+  "last_updated_source": "PR207 merge and CI 46271665942; owner requested 11:30 Recife",
   "start_here": "SYSTEM_MASTER.md",
-  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C185_RADAR_LIVE_PILOT_2026-11-29.md",
+  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C186_RADAR_1130_2026-11-29.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
   "source_of_truth": {
     "current_scope_file": "affiliate_hub_v31/EDITORIAL_ACTIVE_SCOPE_POLICY.json",
@@ -85,16 +85,16 @@
     }
   },
   "active_work": {
-    "phase": "C185",
+    "phase": "C186",
     "status": "EM_ANDAMENTO",
-    "objective": "Homologar publicação LIVE experimental somente Radar Tech BR e observar comportamento real antes de qualquer outro blog.",
-    "latest_verified_step": "Piloto LIVE Radar ativo. Preflight 46224981312 PASS. Publicação 46225101630 retornou LIVE_CONFIRMED, artigo #406 público com HTML e SEO verificados e D1 PUBLISHED.",
-    "next_safe_step": "Validar o primeiro ciclo LIVE agendado elegível do Radar e resolver o bloqueio de originalidade na geração de novas pautas preservando a verificação independente, o limite diário e 24 h.",
-    "blocker": "Fallback anterior à ativação retornou article_prose_reused. Ainda sem evidência de publicação agendada após a ativação.",
+    "objective": "Observar piloto LIVE exclusivamente Radar no novo horário diário 11h30 America/Recife.",
+    "latest_verified_step": "PR207 integrada, 980 testes e 50 simulações PASS; cron dedicado 30 14 * * * UTC, reserva Radar fora dos outros crons, janela D1 read-only. D1 confirma único PUBLISHED #406 em 29/11 01h31 Recife.",
+    "next_safe_step": "Observar cron dedicado 11h30 Recife a partir de 29/11; hoje DAILY_CAP esperado, próxima publicação elegível 30/11 11h30 se houver nova pauta aprovada. Confirmar LIVE_CONFIRMED e D1 PUBLISHED sem repetir #406.",
+    "blocker": "Radar necessita pautas originais; três ciclos anteriores article_prose_reused. GitHub cron pode atrasar; não afirmar publicação agendada sem recibo. Limite diário e 24h permanecem. C184 estacionada.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
-    "base_main_sha": "0abe8f025bfbdbb52aab5421bce3251b3e0457af",
+    "base_main_sha": "86aefccb9c0d92f4bab878f53e5387150ba80d5d",
     "branch": "main",
     "evidence_links": [
       "https://github.com/adelrib27/blogger-automation1/pull/146",
@@ -208,13 +208,15 @@
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46218654145",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46216958132",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46212252589",
-      "https://github.com/adelrib27/blogger-automation1/actions/runs/46202947356"
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46202947356",
+      "https://github.com/adelrib27/blogger-automation1/pull/207",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46271665942"
     ]
   },
   "next_priorities": [
-    "C185: validar ambiente LIVE Radar, preflight sem escrita, armamento exclusivo e primeira publicação com recibo #406; exigir D1 PUBLISHED e GET.",
-    "Observar somente Radar em LIVE com intervalo 24h, resolver suprimento original Radar sem relaxar revisão; monitorar erros e interromper se ambíguo.",
-    "C184 PR203 estacionada e demais blogs preservados até concluir observação Radar. Política geral LIVE continua pendente."
+    "Observar horário dedicado Radar, primeiro ciclo real e D1 sem duplicação.",
+    "Preparar novas pautas Radar originais e verificadas antes de liberar outras rotas.",
+    "Preservar todos os outros blogs e política geral LIVE pendente."
   ],
   "latest_verified_checkpoint": {
     "phase": "C183_CADENCE_PREFLIGHT_VERIFIED",
@@ -1019,5 +1021,25 @@
     "scheduled_live_verified": false,
     "latest_prior_schedule_run": 46222559250,
     "latest_prior_schedule_rejection": "article_prose_reused"
+  },
+  "c186_radar_schedule": {
+    "status": "DEPLOYED_RUNTIME_PENDING",
+    "pr": 207,
+    "merge_sha": "86aefccb9c0d92f4bab878f53e5387150ba80d5d",
+    "ci_run": 46271665942,
+    "tests": 980,
+    "simulations": 50,
+    "timezone": "America/Recife",
+    "local_time": "11:30",
+    "cron_utc": "30 14 * * *",
+    "effective_local_date": "2026-11-29",
+    "daily_cap": 1,
+    "minimum_interval_seconds": 86400,
+    "first_published_post_id": "406",
+    "first_published_epoch": 1795926673,
+    "expected_today": "DAILY_CAP",
+    "next_eligible_scheduled_local": "2026-11-30T11:30:00-03:00",
+    "other_sites_unchanged": true,
+    "policy_hash_unchanged": true
   }
 }
