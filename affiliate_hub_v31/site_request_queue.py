@@ -441,3 +441,20 @@ def main()->int:
 
 if __name__=="__main__":
     raise SystemExit(main())
+
+
+def radar_scheduled_sites(profiles, *, dedicated, candidates=()):
+    """Reserve Radar's automatic DRAFT+LIVE pipeline for 11:30 Recife.
+    Other routes and manual calls are unchanged. Never grant a new rollout.
+    """
+    radar = "wordpress_radartechbr"
+    active = (os.environ.get("V31_AUTOLIVE_ACTIVE") == "true" and
+              os.environ.get("V31_AUTOLIVE_PILOT_SITE") == radar)
+    if not dedicated:
+        return [key for key in candidates if not (active and key == radar)]
+    if not active:
+        return []
+    permitted = autonomous_sites_for_writes()
+    if scheduled_draft_pilot(profiles) == radar:
+        permitted = permitted | {radar}
+    return [radar] if radar in permitted and radar in profiles else []

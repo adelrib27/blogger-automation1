@@ -122,10 +122,9 @@ class PhasedAutoDraftRolloutTests(unittest.TestCase):
         release = scheduler.split("\n  release:\n", 1)[1].split("\n  audit:\n", 1)[0]
         for required in (
             "github.event_name == 'schedule'",
-            "github.event.schedule != '2-52/10 * * * *' ||",
-            "vars.V31_AUTOLIVE_PILOT_SITE != ''",
-            "vars.V31_AUTOLIVE_PILOT_SITE == vars.V31_AUTODRAFT_PILOT_SITE",
-            "vars.V31_AUTOLIVE_PILOT_SITE == needs.choose-one.outputs.site",
+            "github.event.schedule == '30 14 * * *'",
+            "vars.V31_AUTOLIVE_PILOT_SITE == 'wordpress_radartechbr'",
+            "needs.choose-one.outputs.site == 'wordpress_radartechbr'",
             "vars.V31_AUTOLIVE_ACTIVE == 'true'",
             "needs.draft.outputs.verified_draft != ''",
             "environment: v31-autonomous-live",
