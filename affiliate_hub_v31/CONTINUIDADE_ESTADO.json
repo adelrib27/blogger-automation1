@@ -3,11 +3,11 @@
   "project": "V31 Hub Editorial Shopee — Blogger & WordPress",
   "repository": "adelrib27/blogger-automation1",
   "branch": "main",
-  "last_checkpoint_phase": "C182_BLOGGER_PILOTS_REGISTERED",
+  "last_checkpoint_phase": "C182_ALL_SEVEN_DRAFT_PILOTS_VERIFIED",
   "continuity_protocol_phase": "C182",
-  "continuity_status": "BLOQUEADO",
-  "last_updated_date": "2026-11-28",
-  "last_updated_source": "C182 retomada exclusiva Limpeza: D1 conferido; bloqueio por navegador GitHub sem sessão autenticada",
+  "continuity_status": "PRONTO_PARA_PROXIMA_ETAPA",
+  "last_updated_date": "2026-11-29",
+  "last_updated_source": "C182 registered Limpeza run 46212543887, CMS GET, D1 SELECT, replay",
   "start_here": "SYSTEM_MASTER.md",
   "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
@@ -86,15 +86,15 @@
   },
   "active_work": {
     "phase": "C182",
-    "status": "BLOQUEADO",
-    "objective": "Homologar os três pilotos Blogger restantes com fontes oficiais, conversão isolada, DRAFT assinado e replay idêntico.",
-    "latest_verified_step": "Cozinha e Estilo em DRAFT assinado, GET e SHA-256 independentes, replay e USED. Oficina #132 metadescrição AIOSEO persistida e HTML preservado. Casa #314 conflito de hash comprovado.",
-    "next_safe_step": "Com navegador GitHub autenticado, disparar somente readiness para blogger_limpeza e SKU shopee:854082976:23192939658; depois registered apenas se cache exato ou vaga confirmada sem tentativa não conciliada. Exigir run ID novo e auditar Blogger/R2/D1.",
-    "blocker": "GITHUB_BROWSER_AUTH_SESSION_UNAVAILABLE: workflow aberto na main, mas interface exibiu Sign in e não ofereceu Run workflow. D1: SKU sem tentativa/USED; 28/11 UTC 10/10, 29/11 UTC sem reservas na leitura; cache exato não pôde ser reavaliado porque readiness não foi disparada. LIVE OFF; Casa #314 preservada.",
+    "status": "PRONTO_PARA_PROXIMA_ETAPA",
+    "objective": "Concluir homologação operacional da cadência DRAFT universal, com SEO e reconciliação segura antes de política LIVE.",
+    "latest_verified_step": "C182 7/7 rotas com piloto DRAFT verificado; Limpeza 46212543887, ID 639065722827816011, mesmo SHA no replay e D1 USED. GitHub sessão desbloqueada via disparo do usuário.",
+    "next_safe_step": "Auditar todos USED em CMS, preparar C183 cadência editorial por rota com guard de SEO, não repetir pilotos e não ativar LIVE. Tratar Casa #314 e descrição de pesquisa Blogger com evidência.",
+    "blocker": "Sem bloqueio para leitura/planejamento. Casa #314 conflito READY permanece; SEO persistente Blogger não confirmado; categoria Oficina e cadência completa pendentes. LIVE depende de autorização específica.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
-    "base_main_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
+    "base_main_sha": "fedf84a15a93bcf2678fc73f069cfbc14b2869df",
     "branch": "main",
     "evidence_links": [
       "https://github.com/adelrib27/blogger-automation1/pull/146",
@@ -196,23 +196,28 @@
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46192480523",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46192749997",
       "https://github.com/adelrib27/blogger-automation1/actions/runs/46192834381",
-      "https://github.com/adelrib27/blogger-automation1/actions/runs/46193079299"
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46193079299",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46211765240",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46212071775",
+      "https://github.com/adelrib27/blogger-automation1/actions/runs/46212543887"
     ]
   },
   "next_priorities": [
-    "Executar canários C182 registered para Cozinha, Estilo e Limpeza, respeitando orçamento compartilhado e idempotência.",
-    "Reconciliar SEO Oficina #132 sem invalidar conteúdo assinado; Casa #314 continua bloqueado sem prova exata.",
-    "Homologar cadência DRAFT e novos blogs; LIVE só após autorização específica."
+    "Auditar os 12 recibos DRAFT esperados por escopo ativo, sem escrever CMS/D1.",
+    "C183: validar cadência automática de todas as rotas, sem confundir piloto manual com cron homologado; ampliar inclusão universal de novos blogs.",
+    "Reconciliar Casa #314 sem sobrescrita; confirmar descrição de pesquisa Blogger e mapeamento de categoria/SEO WordPress, preservando hashes.",
+    "LIVE permanece desativado até homologação e autorização específica."
   ],
   "latest_verified_checkpoint": {
-    "phase": "RADAR_SCHEDULE_DRAFT_VERIFIED",
-    "path": "affiliate_hub_v31/CHECKPOINT_RADAR_AGENDADOR_2026-11-27.md",
-    "automatic_run_id": 46058071209,
-    "automatic_draft_id": 406,
+    "phase": "C182_ALL_SEVEN_DRAFT_PILOTS_VERIFIED",
+    "path": "affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md",
+    "run_id": 46212543887,
+    "draft_id": "639065722827816011",
+    "homologated_routes": 7,
     "replay_verified": true,
     "d1_status": "USED",
     "live_authorized": false,
-    "next_phase": "V31_FINAL_AUDIT"
+    "next_phase": "C183_CADENCIA_EDITORIAL"
   },
   "continuity_contract": {
     "must_update_at_start": true,
@@ -864,7 +869,7 @@
     "external_writes": 0
   },
   "c182_blogger_pilots": {
-    "status": "LIMPEZA_BLOCKED_GITHUB_BROWSER_AUTH",
+    "status": "ALL_SEVEN_ROUTES_DRAFT_PILOTS_VERIFIED",
     "pr": 201,
     "merge_sha": "adf8246ab8126ee0156113361e63d3ed9f13b658",
     "ci_run": 46182526080,
@@ -874,8 +879,8 @@
     "converted": 8,
     "day_utc": "2026-11-29",
     "daily_budget": 10,
-    "reservations_used_at_read": 0,
-    "available_at_read": 10,
+    "reservations_used_at_read": 1,
+    "available_at_read": 9,
     "selected_skus_previous_attempts": 0,
     "pilots": [
       {
@@ -898,10 +903,17 @@
       },
       {
         "site_key": "blogger_limpeza",
-        "sku": "shopee:854082976:23192939658"
+        "sku": "shopee:854082976:23192939658",
+        "run_id": 46212543887,
+        "draft_id": "639065722827816011",
+        "html_sha256": "cee83e44c0bc095d1a39154a6573a80e17600b4d120125bb1bd2229454f8cd3c",
+        "fingerprint": "4a339cef3a6550eefff860ddbd5736c982f99adec34ffc24aa8752ea46e56577",
+        "d1_status": "USED",
+        "replay_verified": true,
+        "cms_get_verified": true
       }
     ],
-    "drafts_created_in_cycle": 2,
+    "drafts_created_in_cycle": 3,
     "live_changed": false,
     "oficina_seo": {
       "post_id": 132,
@@ -914,6 +926,17 @@
       "job_status": "READY"
     },
     "current_check": {
+      "day_utc": "2026-11-29",
+      "readiness_run": 46212071775,
+      "registered_run": 46212543887,
+      "readiness_pass": true,
+      "conversion_slot": 1,
+      "exact_campaign_link_before": false,
+      "cms_get_verified": true,
+      "used_verified": true,
+      "live_changed": false
+    },
+    "previous_check": {
       "checked_at_local": "2026-11-28",
       "checked_day_utc": "2026-11-29",
       "sku": "shopee:854082976:23192939658",
@@ -934,6 +957,7 @@
         "reason": "continuity_status_mismatch",
         "repair": "canonical BLOQUEADO in root and active_work; specific blocker preserved"
       }
-    }
+    },
+    "homologated_routes": 7
   }
 }

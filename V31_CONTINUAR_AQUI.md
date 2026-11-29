@@ -1,6 +1,6 @@
-## Retomada atual — C182 (28/11/2026)
+## Retomada atual — C182 concluída (28/11/2026 BRT)
 
-Código **V31-C182-BLOGGER-20261128**. Leia `affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md` e `affiliate_hub_v31/CONTINUIDADE_ESTADO.json`. C180 e C181 concluídas; C182 perfis integrados com CI 968/50. Próxima ação: canários manuais registered em Work, com slots D1 e verificação de replay. LIVE OFF.
+Código **V31-C182-DRAFT7-20261128**. Todos os sete destinos cadastrados têm piloto DRAFT comprovado. Limpeza run 46212543887, ID 639065722827816011, replay e USED. Próxima etapa C183: cadência universal e SEO/reconciliação. Leia o checkpoint e estado JSON. LIVE OFF.
 
 # V31 — Índice operacional
 
@@ -21,7 +21,7 @@ Os **24 IDs indisponíveis** descritos em `affiliate_hub_v31/EDITORIAL_DELETED_B
 
 ## Posição atual — C182 pilotos Blogger
 
-Código `V31-C182-BLOGGER-20261128`. Cozinha e Estilo concluíram DRAFT com replay e USED. Limpeza segue pendente de nova janela de conversão. A metadescrição da Oficina #132 foi confirmada no AIOSEO, e a Casa #314 tem colisão de hash comprovada. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md).
+Código `V31-C182-BLOGGER-20261128`. Cozinha, Estilo e Limpeza concluíram DRAFT com replay e USED; todos os sete destinos cadastrados têm piloto comprovado. A metadescrição da Oficina #132 foi confirmada no AIOSEO, e a Casa #314 tem colisão de hash comprovada. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C182_BLOGGER_PILOTS_2026-11-28.md).
 
 ## Posição anterior — C178 fila comercial comprovada (27/11/2026)
 
