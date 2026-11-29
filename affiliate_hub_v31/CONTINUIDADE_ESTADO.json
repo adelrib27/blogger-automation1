@@ -5,9 +5,9 @@
   "branch": "main",
   "last_checkpoint_phase": "C185_RADAR_LIVE_PILOT_PREPARED",
   "continuity_protocol_phase": "C185",
-  "continuity_status": "BLOQUEADO",
+  "continuity_status": "EM_ANDAMENTO",
   "last_updated_date": "2026-11-29",
-  "last_updated_source": "Owner requested exclusive Radar LIVE trial; PR204 CI 46218654145 merged; protected environment activation pending",
+  "last_updated_source": "C185 LIVE Radar #406 verificado no workflow, no WordPress, na URL pública e no D1.",
   "start_here": "SYSTEM_MASTER.md",
   "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C185_RADAR_LIVE_PILOT_2026-11-29.md",
   "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
@@ -86,11 +86,11 @@
   },
   "active_work": {
     "phase": "C185",
-    "status": "BLOQUEADO",
+    "status": "EM_ANDAMENTO",
     "objective": "Homologar publicação LIVE experimental somente Radar Tech BR e observar comportamento real antes de qualquer outro blog.",
-    "latest_verified_step": "PR204 integrada, 976 testes e 50 simulações. D1 ledger LIVE vazio; #406 DRAFT com categoria 3 e metadescrição AIOSEO preenchida; recibo automático 46058071209. Política piloto separada, sem alteração de flags.",
-    "next_safe_step": "Work: confirmar autorização do hash da política Radar, sessão GitHub, provisionar ambiente v31-autonomous-live somente com R2/D1 e WordPress Radar, conferir chave pública e flags; preflight C185 com LIVE false, depois armamento e execução publish_verified_draft, confirmar LIVE_CONFIRMED, GET público e D1 PUBLISHED. Monitorar schedule Radar e limites.",
-    "blocker": "Connector não tem acesso de settings/dispatch; ambiente protegido e hash precisam de configuração verificada. Sete dias DRAFT consecutivos não comprovados para política geral, que permanece pendente. Pilot trial é restrito. Radar novos candidatos bloqueados por article_prose_reused; não repetir nem enfraquecer originalidade. C184 PR203 estacionada.",
+    "latest_verified_step": "Piloto LIVE Radar ativo. Preflight 46224981312 PASS. Publicação 46225101630 retornou LIVE_CONFIRMED, artigo #406 público com HTML e SEO verificados e D1 PUBLISHED.",
+    "next_safe_step": "Validar o primeiro ciclo LIVE agendado elegível do Radar e resolver o bloqueio de originalidade na geração de novas pautas preservando a verificação independente, o limite diário e 24 h.",
+    "blocker": "Fallback anterior à ativação retornou article_prose_reused. Ainda sem evidência de publicação agendada após a ativação.",
     "mutation_in_progress": false,
     "remote_operation_in_progress": false,
     "rollback_needed": false,
@@ -986,7 +986,7 @@
     "external_writes": 0
   },
   "c185_radar_live_pilot": {
-    "status": "PREPARED_NOT_ARMED",
+    "status": "FIRST_PUBLICATION_CONFIRMED_SCHEDULE_PENDING",
     "pr": 204,
     "merge_sha": "0abe8f025bfbdbb52aab5421bce3251b3e0457af",
     "ci_run": 46218654145,
@@ -1005,9 +1005,19 @@
     "first_draft_fingerprint": "2d869a40a23547351c44cc6c9e796da795f47622d7b92811f8be16bdbc7b24f6",
     "first_draft_html_sha256": "68f5b60808d1b287fd909191f3cdedd9ddb6341469a96e44ebe8188dad062dc6",
     "live_ledger_count_at_read": 0,
-    "live_active": false,
+    "live_active": true,
     "full_policy_unchanged": true,
     "other_sites_live": false,
-    "parked_pr": 203
+    "parked_pr": 203,
+    "preflight_run": 46224981312,
+    "publish_run": 46225101630,
+    "first_post_url": "https://radartechbr.com.br/v31-37ed481c0ef9-22299442879/",
+    "first_post_status": "publish",
+    "d1_first_status": "PUBLISHED",
+    "first_post_live_attempt_epoch": 1795926673,
+    "public_html_and_seo_verified": true,
+    "scheduled_live_verified": false,
+    "latest_prior_schedule_run": 46222559250,
+    "latest_prior_schedule_rejection": "article_prose_reused"
   }
 }
