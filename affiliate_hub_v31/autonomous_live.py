@@ -275,8 +275,19 @@ def main():
     except LivePolicyError as error:
         print(str(error))
         return 1
-    except Exception:
+    except Exception as error:
         print("autonomous_live_failed_closed")
+        if args.preflight and args.radar_pilot:
+            # Only fixed source locations; never print exception messages or request data.
+            package = Path(__file__).resolve().parent
+            frames = []
+            traceback_cursor = error.__traceback__
+            while traceback_cursor is not None:
+                source = Path(traceback_cursor.tb_frame.f_code.co_filename).resolve()
+                if source.parent == package:
+                    frames.append(f"{source.stem}:{traceback_cursor.tb_lineno}")
+                traceback_cursor = traceback_cursor.tb_next
+            print("radar_preflight_source=" + ">".join(frames))
         return 1
     print(json.dumps(result))
     return 0
