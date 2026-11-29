@@ -1,3 +1,7 @@
+## Retomada atual — C185 Radar LIVE piloto (29/11/2026 UTC)
+
+Código **V31-C185-RADAR-LIVE-20261129**. Prioridade exclusiva Radar, C184 PR203 estacionada. PR204 integrada com 976 testes/50 simulações. Política Radar separada, hash 65a063ff534159da09f182318aed63fb6edd4f94c1762312be2ae633daa2642e, 1 tentativa/dia e 24h. LIVE não armado. Próximo: Work validar ambiente protegido, preflight e ativação explícita somente Radar, primeira publicação do DRAFT #406 com recibo. Política geral continua pendente. [Checkpoint](affiliate_hub_v31/CHECKPOINT_C185_RADAR_LIVE_PILOT_2026-11-29.md).
+
 ## Retomada atual — C183 (28/11/2026 BRT)
 
 Código **V31-C183-CADENCE-20261128**. PR202 integrada, 972 testes/50 simulações PASS, auditoria real 46217549135 e observador 46217549140 confirmaram 12/12 rascunhos USED em sete rotas. Três pedidos regulares, quatro somente piloto. Próximo C184: novo suprimento factual e cadência, sem repetir pilotos. LIVE OFF.
