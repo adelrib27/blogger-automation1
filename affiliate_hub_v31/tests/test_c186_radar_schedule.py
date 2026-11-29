@@ -34,3 +34,17 @@ class RadarScheduleTests(unittest.TestCase):
         self.assertNotIn("\n  release-radar-fallback:",text)
         self.assertIn("radar_scheduled_sites(settings, dedicated=True)",text)
         self.assertIn("radar_scheduled_sites(settings, dedicated=False",text)
+
+    def test_slot_does_not_consume_new_article_when_publication_blocked(self):
+        now=1800000000
+        def status(latest,today,unresolved):
+            def query(sql,params):
+                self.assertTrue(sql.strip().startswith("SELECT"))
+                self.assertEqual(params[1:],(RADAR,"radarwp"))
+                return [{"latest":latest,"today":today,"unresolved":unresolved}]
+            return q.radar_live_slot_status(query,now_epoch=now)
+        self.assertEqual(status(None,0,0),"DUE")
+        self.assertEqual(status(now-100,1,0),"DAILY_CAP")
+        self.assertEqual(status(now-86399,0,0),"MINIMUM_INTERVAL")
+        self.assertEqual(status(now-86400,0,0),"DUE")
+        self.assertEqual(status(now-172800,0,1),"RECONCILIATION_REQUIRED")

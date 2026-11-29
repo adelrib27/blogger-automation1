@@ -119,7 +119,7 @@ jobs:
           from affiliate_hub_v31.routing import sites as site_routes
           from affiliate_hub_v31.site_request_queue import (
               load_requests, autonomous_sites_for_writes, scheduled_draft_pilot,
-              radar_scheduled_sites,
+              radar_scheduled_sites, radar_live_slot_status,
           )
           settings = json.loads(PROFILE.read_text(encoding="utf-8"))
           registered = {r["site_key"] for r in load_requests() if r["site_key"] in settings}
@@ -147,6 +147,11 @@ jobs:
           if not sites or (preferred and preferred not in sites):
               raise SystemExit("no_configured_site")
           now = int(time.time())
+          if os.environ["RADAR_PUBLICATION_SLOT"] == "true":
+              slot = radar_live_slot_status(CloudflareD1HTTPRunner.from_environment(allow_mutations=False), now_epoch=now)
+              print("RADAR_LIVE_SLOT: " + slot)
+              if slot != "DUE":
+                  raise SystemExit(0)
           start = now // 14400 % len(sites)
           ordered = [preferred] if preferred else sites[start:] + sites[:start]
           selected = ""
