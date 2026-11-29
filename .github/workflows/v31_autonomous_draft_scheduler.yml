@@ -132,7 +132,7 @@ jobs:
           routes = site_routes()
           for key in ordered:
               policy = settings[key]
-              if os.environ["IS_SCHEDULE"] == "true" and policy.get("draft_interval"):
+              if os.environ["IS_SCHEDULE"] == "true":
                   state = UniversalD1ReadyState(
                       CloudflareD1HTTPRunner.from_environment(allow_mutations=False))
                   status = draft_window_status(state=state, route=routes[key],
