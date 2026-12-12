@@ -71,11 +71,11 @@ class UniversalPilotTests(unittest.TestCase):
              patch.object(m,"verify_database",return_value=None):
             return m.live_readonly(**args)
 
-    def test_primary_radar_first_and_seven_current_sites(self):
+    def test_primary_radar_first_and_eight_current_sites(self):
         p=self.plan()
         self.assertEqual(p["primary"],"wordpress_radartechbr")
-        self.assertEqual(p["active_sites"],7)
-        self.assertEqual(p["platforms"],{"blogger":4,"wordpress":3})
+        self.assertEqual(p["active_sites"],8)
+        self.assertEqual(p["platforms"],{"blogger":5,"wordpress":3})
         self.assertEqual(p["reports"][0]["site_key"],"wordpress_radartechbr")
         self.assertTrue(p["reports"][0]["is_primary"])
 
@@ -92,7 +92,8 @@ class UniversalPilotTests(unittest.TestCase):
         self.assertEqual({x["site_key"] for x in p["reports"]},
                          {"wordpress_radartechbr","wordpress_casa_decoracao",
                           "wordpress_oficina_garagem","blogger_moveis_para_cada_canto",
-                          "blogger_limpeza","blogger_estilo","blogger_cozinha_sem_complicacao"})
+                          "blogger_limpeza","blogger_estilo","blogger_cozinha_sem_complicacao",
+                          "blogger_vida_pet_pratica"})
 
     def test_bloggers_and_wordpress_have_same_safety_guards(self):
         for item in self.plan()["reports"]:
@@ -102,12 +103,12 @@ class UniversalPilotTests(unittest.TestCase):
     def test_can_select_another_existing_blogger_primary(self):
         p=self.plan(primary="blogger_moveis_para_cada_canto")
         self.assertEqual(p["reports"][0]["site_key"],"blogger_moveis_para_cada_canto")
-        self.assertEqual(p["active_sites"],7)
+        self.assertEqual(p["active_sites"],8)
 
     def test_can_select_another_wordpress_primary(self):
         p=self.plan(primary="wordpress_oficina_garagem")
         self.assertEqual(p["reports"][0]["platform"],"wordpress")
-        self.assertEqual(p["active_sites"],7)
+        self.assertEqual(p["active_sites"],8)
 
     def test_missing_nonregistered_primary_fails_closed(self):
         with self.assertRaisesRegex(m.PilotAuditError,"pilot_primary_not_in_active_scope"):
