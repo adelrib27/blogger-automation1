@@ -106,38 +106,65 @@ class HistoryRetryTests(unittest.TestCase):
 
 
 class SchedulerContractTests(unittest.TestCase):
+    """A integração GitHub não tem permissão workflows: a janela é
+    imposta no código que o scheduler já chama, e a fiação completa
+    (release por output + alerta com issue) vai como patch aplicável
+    pelo proprietário em c187_workflow_patches/."""
+
     def setUp(self):
         self.scheduler = (ROOT / ".github/workflows"
                           / "v31_autonomous_draft_scheduler.yml").read_text()
         self.reusable = (ROOT / ".github/workflows"
                          / "v31_independent_review_draft.yml").read_text()
+        patches = ROOT / "affiliate_hub_v31/c187_workflow_patches"
+        self.scheduler_patch = (
+            patches / "v31_autonomous_draft_scheduler.patch").read_text()
+        self.reusable_patch = (
+            patches / "v31_independent_review_draft.patch").read_text()
 
-    def test_window_gate_and_catchup_wired(self):
-        self.assertIn("radar_live_window_status", self.scheduler)
-        self.assertIn("RADAR_SLOT_OUTSIDE_WINDOW", self.scheduler)
-        self.assertIn("RADAR_SLOT_ALREADY_ATTEMPTED_TODAY", self.scheduler)
-        self.assertIn("radar_research_attempts_today", self.scheduler)
+    def test_code_enforces_window_without_workflow_edit(self):
+        self.assertIn("radar_scheduled_sites", self.scheduler)
         self.assertIn("cron: '30 14 * * *'", self.scheduler)
+        review = (ROOT / "affiliate_hub_v31/autonomous_review.py").read_text()
+        self.assertIn("radar_outside_live_window", review)
+        self.assertIn("radar_slot_already_attempted_today", review)
 
-    def test_release_follows_confirmed_slot_not_cron_string(self):
-        release = self.scheduler.split("\n  release:\n")[1] \
-            .split("\n  audit:\n")[0]
-        self.assertIn("needs.choose-one.outputs.radar_slot == 'true'", release)
-        self.assertNotIn("github.event.schedule", release)
-        self.assertIn("environment: v31-autonomous-live", release)
-        self.assertIn("needs.draft.outputs.verified_draft != ''", release)
+    def test_workflow_patch_wires_window_catchup_and_release(self):
+        self.assertIn("radar_live_window_status", self.scheduler_patch)
+        self.assertIn("RADAR_SLOT_OUTSIDE_WINDOW", self.scheduler_patch)
+        self.assertIn("needs.choose-one.outputs.radar_slot == 'true'",
+                      self.scheduler_patch)
+        self.assertIn("RADAR_SLOT_DIAGNOSTIC", self.scheduler_patch)
 
-    def test_slot_alert_opens_deduplicated_issue(self):
-        alert = self.scheduler.split("\n  radar-slot-alert:\n")[1]
-        self.assertIn("issues: write", alert)
-        self.assertIn("gh issue create", alert)
-        self.assertIn("Radar slot 11h30 sem publicação", alert)
-        self.assertIn("radar_slot_missed", alert)
+    def test_workflow_patch_alert_opens_deduplicated_issue(self):
+        self.assertIn("radar-slot-alert", self.scheduler_patch)
+        self.assertIn("issues: write", self.scheduler_patch)
+        self.assertIn("gh issue create", self.scheduler_patch)
+        self.assertIn("Radar slot 11h30 sem publicação", self.scheduler_patch)
 
-    def test_history_step_retries_transient_and_logs_safe_code(self):
-        self.assertIn("read_draft_history_with_retry", self.reusable)
-        self.assertIn("authenticated_cms_history_failed_closed:", self.reusable)
-        self.assertIn("history_error_code", self.reusable)
+    def test_history_retry_active_and_patch_logs_safe_code(self):
+        # Retry já ativo via read_draft_history, sem editar o workflow.
+        self.assertIn("read_draft_history", self.reusable)
+        delivery = (ROOT / "affiliate_hub_v31"
+                    / "reviewed_draft_delivery.py").read_text()
+        self.assertIn("return read_draft_history_with_retry(site_key)",
+                      delivery)
+        self.assertIn("authenticated_cms_history_failed_closed:",
+                      self.reusable_patch)
+        self.assertIn("history_error_code", self.reusable_patch)
+
+
+class RadarGuardTests(unittest.TestCase):
+    def test_guard_applies_only_to_automatic_radar_cycle(self):
+        from affiliate_hub_v31.autonomous_review import (
+            _radar_slot_guard_applies)
+        self.assertTrue(_radar_slot_guard_applies(
+            "wordpress_radartechbr", pilot=False, probe=False, digest=None))
+        self.assertFalse(_radar_slot_guard_applies(
+            "wordpress_radartechbr", pilot=True, probe=False, digest=None))
+        self.assertFalse(_radar_slot_guard_applies(
+            "wordpress_casa_decoracao", pilot=False, probe=False,
+            digest=None))
 
 
 if __name__ == "__main__":

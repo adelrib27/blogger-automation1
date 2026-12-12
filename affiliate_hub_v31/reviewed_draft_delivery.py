@@ -64,7 +64,7 @@ def read_draft_history_with_retry(site_key, *, attempts=3, sleep=time.sleep,
     """Read authenticated CMS history, retrying only transient failures."""
     if type(attempts) is not int or not 1 <= attempts <= 5:
         raise ReviewedDraftError("history_retry_policy_invalid")
-    read = reader if reader is not None else read_draft_history
+    read = reader if reader is not None else _read_draft_history_once
     for attempt in range(attempts):
         try:
             return read(site_key)
@@ -75,6 +75,15 @@ def read_draft_history_with_retry(site_key, *, attempts=3, sleep=time.sleep,
 
 
 def read_draft_history(site_key):
+    """Authenticated CMS history with transient-only retry (C187).
+
+    Callers (including the reusable draft workflow) get the retry
+    without any workflow change; fail-closed semantics are unchanged.
+    """
+    return read_draft_history_with_retry(site_key)
+
+
+def _read_draft_history_once(site_key):
     from .autonomous_review import prose_hashes
 
     route = sites().get(site_key)

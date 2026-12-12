@@ -443,16 +443,28 @@ if __name__=="__main__":
     raise SystemExit(main())
 
 
-def radar_scheduled_sites(profiles, *, dedicated, candidates=()):
+def radar_scheduled_sites(profiles, *, dedicated, candidates=(), now_epoch=None):
     """Reserve Radar's automatic DRAFT+LIVE pipeline for 11:30 Recife.
     Other routes and manual calls are unchanged. Never grant a new rollout.
+
+    C187: a janela local decide, não a string do cron. Evento dedicado
+    atrasado fora da janela não seleciona o Radar (não consome a
+    tentativa do dia de madrugada); dentro da janela, crons não
+    dedicados podem selecionar o Radar como catch-up do slot.
     """
     radar = "wordpress_radartechbr"
     active = (os.environ.get("V31_AUTOLIVE_ACTIVE") == "true" and
               os.environ.get("V31_AUTOLIVE_PILOT_SITE") == radar)
+    if active:
+        epoch = (int(datetime.now(timezone.utc).timestamp())
+                 if now_epoch is None else now_epoch)
+        in_window = radar_live_window_status(now_epoch=epoch) == "IN_WINDOW"
+    else:
+        in_window = False
     if not dedicated:
-        return [key for key in candidates if not (active and key == radar)]
-    if not active:
+        return [key for key in candidates
+                if not (active and key == radar and not in_window)]
+    if not active or not in_window:
         return []
     permitted = autonomous_sites_for_writes()
     if scheduled_draft_pilot(profiles) == radar:

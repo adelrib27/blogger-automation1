@@ -29,7 +29,9 @@ from .review_signatures import approval_receipt, configured_signing_keys, payloa
 from .reviewed_ready_promotion import stage_reviewed_ready
 from .routing import sites
 from .site_request_queue import (VERIFIER_PROFILES as PROFILE, load_requests,
-                                 claim_conversion_attempt, has_conversion_attempt)
+                                 claim_conversion_attempt, has_conversion_attempt,
+                                 radar_live_window_status,
+                                 radar_research_attempts_today)
 from .on_demand_conversion import OnDemandConversionError, convert_for_review
 from .site_launch_plan import preview_site_launch
 from .structured_review_source import catalog_gtin, gtin_facts
@@ -518,6 +520,21 @@ def recover_fresh_ready(*, state, envelope, catalog, route, policy, prior_keys,
     return None
 
 
+def _radar_slot_guard_applies(site_key, *, pilot, probe, digest):
+    """C187: com a política piloto Radar aprovada, o pipeline automático
+    do Radar só roda na janela 11h30-13h00 America/Recife. Canário
+    pilot/probe/digest explícito não é o ciclo automático e não muda."""
+    if site_key != "wordpress_radartechbr" or pilot or probe or digest:
+        return False
+    try:
+        policy = json.loads(Path(__file__).with_name(
+            "autonomous_live_radar_pilot_policy.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True  # fail-closed: sem política legível, não antecipar
+    return policy.get("activation") == "approved" and \
+        "wordpress_radartechbr" in policy.get("sites", {})
+
+
 def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=False):
     _mark_stage("registered_site")
     registry = json.loads(PROFILE.read_text(encoding="utf-8"))
@@ -562,6 +579,13 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
             raise VerificationError("independent_public_key_configuration_mismatch")
         public_key_sha256 = hashlib.sha256(bytes.fromhex(public_key)).hexdigest()
     tenant = {"site_key": site_key, "campaign": route["campaign"]}
+    radar_guard = _radar_slot_guard_applies(
+        site_key, pilot=pilot, probe=probe, digest=digest)
+    if radar_guard and radar_live_window_status(
+            now_epoch=int(utcnow().timestamp())) != "IN_WINDOW":
+        # Evento atrasado de madrugada não consome pauta nem pesquisa.
+        return {"site_key": site_key, "status": "NO_NEW_OFFER",
+                "reason": "radar_outside_live_window"}
     _mark_stage("draft_quota")
     daily_cap = policy["max_drafts_per_day"]
     cap_reached = (not probe and daily_cap is not None and state.count_draft_attempts_today(
@@ -588,6 +612,13 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
                     public_key_sha256=public_key_sha256, now_epoch=int(utcnow().timestamp()))
                 if recovered is not None:
                     return recovered
+            if radar_guard and radar_research_attempts_today(
+                    query, now_epoch=int(utcnow().timestamp())) > 0:
+                # Catch-up dentro da janela não repete a tentativa que
+                # já gastou pesquisa hoje; recuperação de READY fresco
+                # acima continua permitida.
+                return {"site_key": site_key, "status": "NO_NEW_OFFER",
+                        "reason": "radar_slot_already_attempted_today"}
             rejected = []
             research_cap = policy["daily_research_attempts"]
             _mark_stage("candidate_selection")

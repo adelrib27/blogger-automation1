@@ -31,13 +31,21 @@ flags e o ledger D1.
   catch-up uma tentativa que já gastou pesquisa hoje
   (`RADAR_SLOT_ALREADY_ATTEMPTED_TODAY`); falha antes da pesquisa
   (ex.: histórico CMS) pode repetir dentro da janela.
-- Release segue `needs.choose-one.outputs.radar_slot`, não a string do
-  cron. `RADAR_SLOT_DIAGNOSTIC` registra schedule, horário Recife,
-  janela e estado das flags em todo run agendado.
-- Alerta visível: job `radar-slot-alert` abre issue deduplicada por data
-  quando o ciclo da janela termina sem `verified_draft`/publicação ou a
-  janela passa sem tentativa (`RADAR_SLOT_MISSED_NO_ATTEMPT`, checado na
-  hora seguinte à janela). Slot pulado nunca mais é silencioso.
+- A janela é imposta no código que o scheduler já chama
+  (`radar_scheduled_sites` ciente da janela + guarda
+  `radar_outside_live_window`/`radar_slot_already_attempted_today` no
+  verificador), porque a integração GitHub do agente não tem permissão
+  `workflows` (403 ao editar `.github/workflows/*`). Fora da janela o
+  Radar não é selecionado; evento dedicado atrasado falha visível sem
+  consumir pauta/pesquisa. Dentro da janela o cron do piloto faz
+  catch-up do DRAFT; o release do catch-up no mesmo ciclo, o
+  `RADAR_SLOT_DIAGNOSTIC` e o job `radar-slot-alert` (issue deduplicada
+  por data em slot sem publicação) estão prontos como patch aplicável
+  em `affiliate_hub_v31/c187_workflow_patches/` — passo do proprietário
+  documentado lá (conceder permissão workflows ao app ou `git apply`).
+  Sem o patch, se o cron dedicado for descartado, a publicação do
+  catch-up sai no próximo ciclo dedicado dentro da janela via
+  recuperação de READY fresco.
 
 ## Histórico CMS (`authenticated_cms_history_failed_closed`)
 
