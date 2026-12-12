@@ -86,30 +86,20 @@ def load_tombstones(policy: dict) -> dict:
     all_current_ids = {x.get("id") for x in active + exclusions}
     pending = policy.get("blogger", {}).get("connected_active_blogs_pending_onboarding", [])
     existing = doc.get("existing_active_blogger_not_onboarded", {})
-    # C188: the formerly pending blog may complete onboarding. It must then be
-    # a current target exactly once and absent from the pending inventory;
-    # while pending, the inverse holds. Any other combination fails closed.
-    onboarded = isinstance(existing, dict) and existing.get("state") == \
-        "EXISTING_ACTIVE_BLOGGER_ONBOARDED_V31_ROUTE_REGISTERED_C188"
-    if (not isinstance(pending, list)
+    if (not isinstance(pending, list) or not pending
             or not isinstance(existing, dict)
             or not isinstance(existing.get("blog_id"), str)
-            or not (onboarded or existing.get("state") ==
-                    "EXISTING_ACTIVE_BLOGGER_CMS_VERIFIED_V31_ROUTE_CAMPAIGN_PENDING")):
+            or existing.get("state") != "EXISTING_ACTIVE_BLOGGER_CMS_VERIFIED_V31_ROUTE_CAMPAIGN_PENDING"):
         raise EditorialScopeError("existing_blogger_identity_contract_invalid")
     pending_ids = {x.get("id") for x in pending if isinstance(x, dict)}
     pending_keys = {x.get("site_key") for x in pending if isinstance(x, dict)}
-    in_pending = sum(x.get("id") == existing["blog_id"] and
-                     x.get("site_key") == existing.get("site_key")
-                     for x in pending if isinstance(x, dict))
-    in_current = sum(x.get("id") == existing["blog_id"] and
-                     x.get("site_key") == existing.get("site_key")
-                     for x in active if isinstance(x, dict))
-    if (existing["blog_id"] in ids
+    if (existing["blog_id"] in ids or existing["blog_id"] in all_current_ids
             or ids & pending_ids or keys & pending_keys or routekeys & pending_keys
             or pending_ids & all_current_ids
             or len(pending_ids) != len(pending) or len(pending_keys) != len(pending)
-            or (in_pending, in_current) != ((0, 1) if onboarded else (1, 0))
+            or sum(x.get("id") == existing["blog_id"] and
+                   x.get("site_key") == existing.get("site_key")
+                   for x in pending if isinstance(x, dict)) != 1
             or ids & all_current_ids
             or keys & {x.get("site_key") for x in active + exclusions}
             or routekeys & {x.get("site_key") for x in active + exclusions}):
@@ -173,7 +163,7 @@ def validate_policy(policy: dict) -> None:
            for e in exclusions):
         raise EditorialScopeError("scope_exclusion_not_enforced")
     pending = policy.get("blogger", {}).get("connected_active_blogs_pending_onboarding", [])
-    if not isinstance(pending, list):
+    if not isinstance(pending, list) or not pending:
         raise EditorialScopeError("active_blogger_pending_inventory_missing")
     for entry in pending:
         if (not isinstance(entry, dict) or
@@ -280,7 +270,7 @@ def evaluate_preflight(policy: dict, route: dict | None, quality: dict, *, site_
 
 
 def simulation_cases(policy: dict, *, cycle_index: int = 0) -> list[dict]:
-    """50 offline cases: all 24 deleted IDs every cycle + current sites + risks.
+    """50 offline cases: all 24 deleted IDs every cycle + 7 current sites + risks.
 
     Future additional sites rotate through the 23 available active slots.
     No fixed limit on number of sites in the universal architecture.
@@ -317,14 +307,12 @@ def simulation_cases(policy: dict, *, cycle_index: int = 0) -> list[dict]:
         "site_key": excluded["site_key"], "platform": "blogger",
         "identifier": excluded["id"], "campaign": "legacyfixture",
         "publish_enabled": False}, "explicitly_excluded"), "complete_simulated_preflight"))
-    pending = policy["blogger"]["connected_active_blogs_pending_onboarding"]
-    if pending:
-        existing = pending[0]
-        cases.append(((existing["site_key"], {
-            "site_key": existing["site_key"], "platform": "blogger",
-            "identifier": existing["id"],
-            "campaign": "not_verified", "publish_enabled": False},
-            "active_unonboarded"), "complete_simulated_preflight"))
+    existing = policy["blogger"]["connected_active_blogs_pending_onboarding"][0]
+    cases.append(((existing["site_key"], {
+        "site_key": existing["site_key"], "platform": "blogger",
+        "identifier": existing["id"],
+        "campaign": "not_verified", "publish_enabled": False},
+        "active_unonboarded"), "complete_simulated_preflight"))
     cases.append((("blogger_new_future_without_route", None, "unregistered"),
                   "complete_simulated_preflight"))
     if len(cases) > 50:

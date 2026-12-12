@@ -5,7 +5,7 @@
   "priority": "QUALITY_BEFORE_VOLUME",
   "enrollment": "CURRENTLY_AUTHENTICATED_ACTIVE_BLOGGER_AND_WORDPRESS_EXCEPT_DELETED_OR_EXCLUDED",
   "blogger": {
-    "source": "Blogger Bridge V2 get_blog + two independent connected list_blogs on 2026-11-23/24 confirm 6 reachable: 5 V31 registered (Vida Pet Prática onboarded C188 2026-12-12, route + sub_id campaign vidapetpratica, request disabled pending DRAFT homologation), Ar-Condicionado excluded; 24 separately deleted by owner.",
+    "source": "Blogger Bridge V2 get_blog + two independent connected list_blogs on 2026-11-23/24 confirm 6 reachable: 4 V31 registered, 1 real active blog Vida Pet Prática requiring V31 onboarding, Ar-Condicionado excluded; 24 separately deleted by owner.",
     "source_total_reachable": 6,
     "current_targets": [
       {
@@ -31,12 +31,6 @@
         "id": "3552757910439359679",
         "name": "Cozinha Sem Complicação",
         "route_registered": true
-      },
-      {
-        "site_key": "blogger_vida_pet_pratica",
-        "id": "8052455848487624244",
-        "name": "Vida Pet Prática",
-        "route_registered": true
       }
     ],
     "exclusions": [
@@ -49,12 +43,23 @@
         "do_not_delete_without_separate_command": true
       }
     ],
-    "legacy_inventory_note": "C188 onboards Vida Pet Prática (existing active Blogger, CMS verified C144) as the fifth registered Blogger route: campaign is the Shopee affiliate sub_id vidapetpratica (converter.py generateShortLink subIds), unique per blog like the other seven; no Shopee-side campaign object exists to create. Editorial request stays disabled until DRAFT homologation; LIVE remains pending_policy_approval. 24 deleted blogs remain on the immutable denylist.",
+    "legacy_inventory_note": "C144 corrects C143's conflation: 24 historical Blogger were deleted; four Blogger currently have V31 editorial routes, Vida Pet Prática is a FIFTH existing non-excluded ACTIVE Blogger not yet onboarded to V31, Ar-Condicionado remains explicitly excluded. The engineering methodology inspired by Vida Pet was merged universally at C69, independent of the existing blog. No auto publication, invented route or campaign.",
     "future_connected_active_blogs": "New future Blogger may join only after current authenticated CMS ownership validation, exact new ID not in deleted tombstones, actual campaign and universal quality gates. No fixed limit.",
-    "current_targets_connection_scope": "FIVE_V31_REGISTERED_BLOGGER_NOT_A_CEILING",
+    "current_targets_connection_scope": "FOUR_V31_REGISTERED_BLOGGER_PLUS_ONE_EXISTING_ACTIVE_UNONBOARDED_NOT_A_CEILING",
     "deleted_tombstones_manifest": "affiliate_hub_v31/EDITORIAL_DELETED_BLOGGER_TOMBSTONES_C143.json",
     "deleted_by_owner_count": 24,
-    "connected_active_blogs_pending_onboarding": []
+    "connected_active_blogs_pending_onboarding": [
+      {
+        "site_key": "blogger_vida_pet_pratica",
+        "id": "8052455848487624244",
+        "name": "Vida Pet Prática",
+        "url": "https://vida-pet-pratica.blogspot.com/",
+        "cms_verified": true,
+        "route_registered": false,
+        "campaign_verified": false,
+        "editorial_status": "CMS_ACTIVE_ONBOARDING_REQUIRED_NO_CMS_WRITES"
+      }
+    ]
   },
   "wordpress": {
     "source": "Authenticated GET posts from three connected WordPress endpoints (Casa e Decoração, Oficina & Garagem, Radar Tech BR) as of 2026-11-23",
@@ -90,7 +95,7 @@
     "per_site_daily_rate_limits_without_global_article_count_cap"
   ],
   "rollout": {
-    "strategy": "SITE_BY_SITE_DRAFT_HOMOLOGATION_OF_5_CURRENT_BLOGGER_AND_3_WORDPRESS_PLUS_NEW_VERIFIED_FUTURE",
+    "strategy": "SITE_BY_SITE_DRAFT_HOMOLOGATION_OF_4_CURRENT_BLOGGER_AND_3_WORDPRESS_PLUS_NEW_VERIFIED_FUTURE",
     "global_third_party_writes_now_authorized": false,
     "do_not_activate_live_during_onboarding": true,
     "live_activation": "REQUIRES_SUCCESSFUL_E2E_HOMOLOGATION_AND_EXPLICIT_FINAL_USER_AUTHORIZATION",
@@ -101,25 +106,25 @@
     ],
     "do_not_invent_unverified_campaign_for_any_site": true,
     "generic_site_identity_gate": "A real currently accessible Blogger may exist before V31 onboarding. Editorial eligibility requires verified CMS identity, registered V31 route, actual Shopee campaign and quality/SEO/idempotency gates. The universal methodology is not a blog route.",
-    "global_inventory_status": "C188_FIVE_BLOGGER_ONBOARDED_THREE_WORDPRESS_24_DELETED",
+    "global_inventory_status": "C144_FOUR_BLOGGER_ONBOARDED_ONE_ACTIVE_BLOGGER_PENDING_CAMPAIGN_THREE_WORDPRESS_24_DELETED",
     "block_deleted_blogger_ids": true
   },
   "snapshot_counts": {
-    "blogger_targets": 5,
+    "blogger_targets": 4,
     "blogger_excluded": 1,
     "blogger_reference_only": 0,
     "wordpress_targets": 3,
-    "total_current_targets": 8,
-    "blogger_connected_verified_subset": 5,
+    "total_current_targets": 7,
+    "blogger_connected_verified_subset": 4,
     "blogger_deleted_by_owner": 24,
     "deleted_blogger_pending_authentication": 0,
     "global_total_is_currently_active_confirmed": true,
     "future_blogs_allowed_after_verification": true,
     "blogger_active_connected_non_excluded": 5,
-    "blogger_active_pending_v31_onboarding": 0,
+    "blogger_active_pending_v31_onboarding": 1,
     "blogger_connected_verified_cms_total": 6
   },
-  "notes": "C188 (2026-12-12): Vida Pet Prática onboarded as registered Blogger route blogger_vida_pet_pratica with campaign/sub_id vidapetpratica and niche pets/cuidados_acessorios; site request disabled (no conversion, no DRAFT) pending homologation and Loja page verification. Same universal gates as every site; no pet-only writer or exemption. Ar-Condicionado excluded; 24 historical blogs deleted and blocked.",
+  "notes": "C144 verified Blogger API: Vida Pet Prática is an existing active blog (ID 8052455848487624244), NOT the engineering methodology; it is safe to register after real campaign/route checks, but no writer/post is authorized yet. 4 Blogger registered V31 + 1 active Blogger pending onboarding; Ar-Condicionado excluded; 3 WP registered; 24 historical blogs deleted and blocked. Methods from Vida Pet C69 are universal, without pet-specific automation.",
   "universal_reference_methodology": {
     "origin_context": "C69 merged engineering principles developed around the Vida Pet case into the universal V31 motor. This methodology is a distinct concept from the existing active Blogger blog named Vida Pet Prática, CMS ID 8052455848487624244.",
     "architectural_status": "FUSED_INTO_ONE_UNIVERSAL_BLOGGER_WORDPRESS_V31_ENGINE_NOT_SEPARATE_SUBPROJECT",
