@@ -151,7 +151,7 @@ class UniversalPilotTests(unittest.TestCase):
                             campaign="novafiliacao")
         with patch.object(m,"is_route_in_active_scope",return_value=True):
             p=self.plan(routes=routes)
-        self.assertEqual(p["active_sites"],8)
+        self.assertEqual(p["active_sites"],9)
         self.assertIn(newkey,[x["site_key"] for x in p["reports"]])
         self.assertEqual(p["reports"][0]["site_key"],"wordpress_radartechbr")
 
@@ -292,8 +292,8 @@ class UniversalPilotTests(unittest.TestCase):
             seen.append(site)
             return {"site_key":site,"keys":[],"slugs":[],"prose":[],"count":5}
         result=self.real(all_cms=True,history_reader=history)
-        self.assertEqual(len(seen),7)
-        self.assertEqual(len(set(seen)),7)
+        self.assertEqual(len(seen),8)
+        self.assertEqual(len(set(seen)),8)
         self.assertEqual(self.storage.reads,1)
         self.assertEqual(result["reports"][0]["cached_links_exact_campaign_total"],1)
         self.assertTrue(all(x["cms_check"]=="AUTHENTICATED_GET_CONFIRMED" for x in result["reports"]))
@@ -307,7 +307,7 @@ class UniversalPilotTests(unittest.TestCase):
         result=self.real(all_cms=True,history_reader=history)
         self.assertEqual(result["checks"]["cms"],"BLOCKED_ONE_OR_MORE_CMS_GET")
         self.assertEqual(result["status"],"READ_ONLY_SOURCE_CHECK_INCOMPLETE")
-        self.assertEqual(sum(x["cms_check"]=="AUTHENTICATED_GET_CONFIRMED" for x in result["reports"]),6)
+        self.assertEqual(sum(x["cms_check"]=="AUTHENTICATED_GET_CONFIRMED" for x in result["reports"]),7)
         self.assertNotIn("secret",json.dumps(result))
         self.assertEqual(result["cms_writes"],0)
 
@@ -317,7 +317,7 @@ class UniversalPilotTests(unittest.TestCase):
             used.append(statement.strip().upper())
             return [{"status":"USED","total":1}] if "v31_ready_jobs" in statement else [{"total":0}]
         self.real(query=query)
-        self.assertEqual(len(used),14)
+        self.assertEqual(len(used),16)
         self.assertTrue(all(x.startswith("SELECT ") for x in used))
 
     def test_no_active_scope_enrollment_by_dropping_disabled_request(self):

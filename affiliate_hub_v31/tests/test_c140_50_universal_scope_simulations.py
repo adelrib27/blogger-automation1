@@ -68,7 +68,7 @@ class ScopeGuardContractTests(unittest.TestCase):
         self.assertEqual(result["affiliate_mutations"], 0)
         self.assertFalse(result["live_authorized"])
         self.assertGreaterEqual(result["outcomes"]["PREFLIGHT_ONLY_NOT_AUTHORIZED"], 1)
-        self.assertEqual(result["global_coverage_audit"]["global_candidates"], 4)
+        self.assertEqual(result["global_coverage_audit"]["global_candidates"], 5)
         self.assertEqual(result["global_coverage_audit"]["cross_account_pending"], 0)
         self.assertEqual(result["global_coverage_audit"]["deleted_by_owner"], 24)
 
