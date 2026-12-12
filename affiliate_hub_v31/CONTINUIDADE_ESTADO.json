@@ -3,14 +3,14 @@
   "project": "V31 Hub Editorial Shopee — Blogger & WordPress",
   "repository": "adelrib27/blogger-automation1",
   "branch": "main",
-  "last_checkpoint_phase": "C187_RADAR_SLOT_WINDOW_DEPLOYED",
+  "last_checkpoint_phase": "C188_VIDA_PET_ONBOARDING_ROUTE_REGISTERED",
   "continuity_protocol_phase": "C187",
   "continuity_status": "EM_ANDAMENTO",
   "last_updated_date": "2026-12-12",
-  "last_updated_source": "PR #208 merge (pautas Radar) + C187 janela local do slot 11h30, catch-up, alerta e retry de histórico CMS",
+  "last_updated_source": "C188 onboarding Vida Pet Prática: rota blogger_vida_pet_pratica + campanha/sub_id vidapetpratica registrados; request desabilitado aguardando homologação DRAFT; LIVE geral segue pending_policy_approval",
   "start_here": "SYSTEM_MASTER.md",
-  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C187_RADAR_SLOT_2026-12-12.md",
-  "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Blog Vida Pet Prática é BLOGGER CMS ATIVO real e NÃO a metodologia universal C69; ainda requer V31 onboarding da rota/campanha. 24 Blogger excluídos preservados. LIVE OFF.",
+  "checkpoint_detail": "affiliate_hub_v31/CHECKPOINT_C188_VIDA_PET_ONBOARDING_2026-12-12.md",
+  "mission": "Motor editorial universal Blogger+WordPress, biblioteca Shopee, evidências, SEO, DRAFTs idempotentes. Vida Pet Prática onboardada no V31 (C188): rota registrada, campanha/sub_id vidapetpratica, request desabilitado até homologação DRAFT. 24 Blogger excluídos preservados. LIVE geral OFF (pending_policy_approval); piloto Radar separado.",
   "source_of_truth": {
     "current_scope_file": "affiliate_hub_v31/EDITORIAL_ACTIVE_SCOPE_POLICY.json",
     "deleted_denylist": "affiliate_hub_v31/EDITORIAL_DELETED_BLOGGER_TOMBSTONES_C143.json",
@@ -41,6 +41,10 @@
       {
         "site_key": "blogger_cozinha_sem_complicacao",
         "id": "3552757910439359679"
+      },
+      {
+        "site_key": "blogger_vida_pet_pratica",
+        "id": "8052455848487624244"
       }
     ],
     "current_wordpress_site_keys": [
@@ -48,9 +52,9 @@
       "wordpress_oficina_garagem",
       "wordpress_radartechbr"
     ],
-    "current_blogger_count": 4,
+    "current_blogger_count": 5,
     "current_wordpress_count": 3,
-    "current_total": 7,
+    "current_total": 8,
     "excluded_not_deleted_by_v31": {
       "name": "Ar-Condicionado sem Dúvidas",
       "id": "2228849984262880811"
@@ -64,20 +68,9 @@
     "dynamic_new_blogs_allowed_with_new_verified_id": true,
     "live_authorized": false,
     "current_blogger_active_connected_non_excluded": 5,
-    "current_blogger_unonboarded_active": [
-      {
-        "site_key": "blogger_vida_pet_pratica",
-        "id": "8052455848487624244",
-        "name": "Vida Pet Prática",
-        "url": "https://vida-pet-pratica.blogspot.com/",
-        "route_registered": false,
-        "campaign_verified": false,
-        "blog_cms_active": true,
-        "may_publish_v31": false
-      }
-    ],
+    "current_blogger_unonboarded_active": [],
     "current_blogger_cms_reachable_total": 6,
-    "current_total_description": "Seven REGISTERED V31 editorial destinations (4 Blogger + 3 WordPress). One additional real ACTIVE Blogger (Vida Pet Prática) awaits independently verified route and campaign; Ar Blogger remains explicitly excluded. Six reachable Blogger CMS total.",
+    "current_total_description": "Eight REGISTERED V31 editorial destinations (5 Blogger + 3 WordPress). Vida Pet Prática onboarded at C188 with route + sub_id campaign vidapetpratica; editorial request disabled pending DRAFT homologation. Ar Blogger remains explicitly excluded. Six reachable Blogger CMS total.",
     "methodology_engineering_reuse_not_site": {
       "origin": "C69 Vida Pet engineering laboratory",
       "architecture": "UNIVERSAL_FOR_ALL_BLOGGER_AND_WORDPRESS",
@@ -1057,5 +1050,26 @@
     "minimum_interval_seconds": 86400,
     "policy_hash_unchanged": true,
     "next_expected_cycle_local": "2026-12-13T11:30:00-03:00"
+  },
+  "c188_vida_pet_onboarding": {
+    "phase": "C188",
+    "date": "2026-12-12",
+    "site_key": "blogger_vida_pet_pratica",
+    "blog_id": "8052455848487624244",
+    "url": "https://vida-pet-pratica.blogspot.com/",
+    "campaign": "vidapetpratica",
+    "campaign_semantics": "Shopee affiliate sub_id passed to generateShortLink subIds (converter.py); no Shopee-side campaign object exists. Panel equivalent: Link personalizado Sub_id. Unique per blog, same mechanism as the other seven routes.",
+    "allowed_niches": [
+      "pets/cuidados_acessorios"
+    ],
+    "request_enabled": false,
+    "commercial_enabled": false,
+    "status": "ROUTE_REGISTERED_REQUEST_DISABLED_PENDING_DRAFT_HOMOLOGATION",
+    "pending": [
+      "DRAFT homologation cycle with authenticated CMS history + exact SKU/photo/facts (enables request only then)",
+      "Loja page identity/creation in CMS (no page ID verified; none invented)",
+      "first converted link in campaign vidapetpratica as campaign evidence"
+    ],
+    "live_authorized": false
   }
 }

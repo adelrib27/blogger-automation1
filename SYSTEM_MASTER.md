@@ -252,15 +252,15 @@ Nenhum identificador, título comercial ou URL de campanha pode ser inventado pa
 | Blogger | Limpeza Inteligente | `7757953554206491487` |
 | Blogger | Estilo no Dia a Dia e Acessórios | `4830103887652146866` |
 | Blogger | Cozinha Sem Complicação | `3552757910439359679` |
+| Blogger | Vida Pet Prática | `8052455848487624244` |
 | WordPress | Casa e Decoração | `https://casaedecoracao.radartechbr.com.br/` |
 | WordPress | Oficina & Garagem | `https://oficina.radartechbr.com.br/` |
 | WordPress | Radar Tech BR | `https://radartechbr.com.br/` |
 
-São **7 rotas editoriais registradas**, não um máximo de capacidade nem autorização geral de execução ou publicação.
+São **8 rotas editoriais registradas** (Vida Pet Prática onboardada no C188, 2026-12-12, com campanha/sub_id `vidapetpratica` e pedido editorial desabilitado até a homologação DRAFT), não um máximo de capacidade nem autorização geral de execução ou publicação.
 
 ### 5.2 Blogs acessíveis com restrição de onboarding ou escopo
 
-- **Vida Pet Prática:** Blogger ativo, `8052455848487624244`, `https://vida-pet-pratica.blogspot.com/`. O status V31 é `CMS_ACTIVE_ONBOARDING_REQUIRED`: a identidade CMS é válida, mas rota e campanha editorial V31 ainda não são confirmadas. Não há escritor V31 autorizado para esse destino. Suas publicações e seu rascunho existente permanecem intactos.
 - **Ar-Condicionado sem Dúvidas:** Blogger `2228849984262880811`, acessível, mas excluído do rollout editorial automático; a exclusão não autoriza exclusão do próprio blog.
 - **Identidades explicitamente negadas:** os 24 IDs no arquivo de tombstones nunca entram em seleção, novas rotas, conversão, cron ou postagem.
 
@@ -450,7 +450,7 @@ O arquivo `requirements.txt` da raiz não é a lista exaustiva das dependências
 
 ### P2 — Cobertura universal e novos blogs
 
-1. Completar o onboarding do Blogger **Vida Pet Prática** com rota, campanha e fontes verificadas, sem criar escritor especial ou permitir publicação antes dos gates.
+1. Homologar em DRAFT o Blogger **Vida Pet Prática** (rota e campanha/sub_id registrados no C188; pedido desabilitado), sem criar escritor especial ou permitir publicação antes dos gates; verificar/criar a página Loja no CMS sem inventar ID.
 2. Permitir cadastro adicional por arquivo em `sites.d/` e demanda real em `site_requests.d/`, sem hardcode de nichos ou teto fixo de blogs.
 3. Consolidar pesquisa temática, curadoria explicável, conversão sob orçamento e geração editorial original com deduplicação global e por site.
 4. Aplicar os mesmos contratos SEO, fontes e links internos aos novos destinos Blogger e WordPress.
