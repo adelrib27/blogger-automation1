@@ -30,7 +30,10 @@ class RadarScheduleTests(unittest.TestCase):
         text=(root/".github/workflows/v31_autonomous_draft_scheduler.yml").read_text()
         self.assertIn("cron: '30 14 * * *'",text)
         release=text.split("\n  release:\n")[1].split("\n  audit:\n")[0]
-        self.assertIn("github.event.schedule == '30 14 * * *'",release)
+        # C187: release segue o slot confirmado pela janela local, não a
+        # string do cron (evento dedicado pode atrasar horas).
+        self.assertIn("needs.choose-one.outputs.radar_slot == 'true'",release)
+        self.assertNotIn("github.event.schedule == '30 14 * * *'",release)
         self.assertNotIn("\n  release-radar-fallback:",text)
         self.assertIn("radar_scheduled_sites(settings, dedicated=True)",text)
         self.assertIn("radar_scheduled_sites(settings, dedicated=False",text)

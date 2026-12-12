@@ -27,6 +27,53 @@ class ReviewedDraftError(ValueError):
     """A delivery or reconciliation failure without private content."""
 
 
+# C187: a leitura autenticada do histórico é GET idempotente. Falha
+# transitória (429/5xx/rede/timeout) pode repetir sem quebrar o
+# fail-closed: nenhuma escrita acontece antes do histórico completo.
+# Credencial recusada (401/403), identidade divergente e schema inválido
+# nunca repetem — são configuração, não instabilidade.
+_HISTORY_TRANSIENT_CODES = {
+    "wordpress_http_429",
+    "wordpress_http_URLError",
+    "wordpress_http_TimeoutError",
+    "wordpress_http_ConnectionError",
+    "wordpress_http_RemoteDisconnected",
+}
+
+
+def history_error_code(exc) -> str:
+    """Static, log-safe identifier for a history-read failure."""
+    import re
+    code = str(exc)
+    if re.fullmatch(r"[a-z][a-z0-9_]{1,80}", code):
+        return code
+    return "unclassified_" + type(exc).__name__
+
+
+def history_error_is_transient(exc) -> bool:
+    code = history_error_code(exc)
+    if code in _HISTORY_TRANSIENT_CODES:
+        return True
+    prefix = "wordpress_http_"
+    return code.startswith(prefix) and code[len(prefix):].isdigit() \
+        and 500 <= int(code[len(prefix):]) <= 599
+
+
+def read_draft_history_with_retry(site_key, *, attempts=3, sleep=time.sleep,
+                                  reader=None):
+    """Read authenticated CMS history, retrying only transient failures."""
+    if type(attempts) is not int or not 1 <= attempts <= 5:
+        raise ReviewedDraftError("history_retry_policy_invalid")
+    read = reader if reader is not None else read_draft_history
+    for attempt in range(attempts):
+        try:
+            return read(site_key)
+        except Exception as exc:
+            if attempt + 1 >= attempts or not history_error_is_transient(exc):
+                raise
+            sleep(5 * (attempt + 1))
+
+
 def read_draft_history(site_key):
     from .autonomous_review import prose_hashes
 

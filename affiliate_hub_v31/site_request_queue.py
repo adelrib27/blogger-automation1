@@ -486,3 +486,51 @@ def radar_live_slot_status(query, *, now_epoch):
     if row["latest"] is not None and now_epoch-row["latest"]<limits["minimum_interval_seconds"]:
         return "MINIMUM_INTERVAL"
     return "DUE"
+
+
+# C187: o cron dedicado das 11h30 pode atrasar horas no GitHub e disparar
+# de madrugada com a mesma string de schedule, consumindo a tentativa do dia
+# fora do horário. A janela local abaixo é a autoridade: fora dela o pipeline
+# Radar não roda; dentro dela, o cron do piloto serve de catch-up se o
+# dedicado atrasar ou for descartado. Limites do ledger LIVE não mudam.
+RADAR_LIVE_WINDOW_START = (11, 30)  # America/Recife, inclusive
+RADAR_LIVE_WINDOW_END = (13, 0)     # America/Recife, exclusive
+
+
+def radar_live_window_status(*, now_epoch):
+    """Classify a schedule instant against the Radar 11:30 Recife window."""
+    if type(now_epoch) is not int or now_epoch < 0:
+        raise ValueError("radar_live_window_untrusted")
+    from zoneinfo import ZoneInfo
+    local = datetime.fromtimestamp(now_epoch, ZoneInfo("America/Recife"))
+    minutes = local.hour * 60 + local.minute
+    start = RADAR_LIVE_WINDOW_START[0] * 60 + RADAR_LIVE_WINDOW_START[1]
+    end = RADAR_LIVE_WINDOW_END[0] * 60 + RADAR_LIVE_WINDOW_END[1]
+    if minutes < start:
+        return "BEFORE_WINDOW"
+    if minutes >= end:
+        return "AFTER_WINDOW"
+    return "IN_WINDOW"
+
+
+def radar_research_attempts_today(query, *, now_epoch):
+    """Read-only count of today's Radar research claims (UTC day).
+
+    Catch-up runs inside the window must not repeat a verifier attempt that
+    already spent research budget today: one research attempt per day is
+    the existing cadence, and repeating it only burns quota on the same
+    rejection. Attempts that failed before any research claim (for example
+    the authenticated CMS history read) leave this at zero and may retry.
+    """
+    from .routing import sites
+    radar = "wordpress_radartechbr"
+    route = sites()[radar]
+    day_utc = datetime.fromtimestamp(now_epoch, timezone.utc).date().isoformat()
+    rows = query("""SELECT COALESCE(SUM(used),0) AS used
+        FROM v31_search_budget WHERE site_key=? AND campaign=? AND day_utc=?""",
+        (radar, route["campaign"], day_utc))
+    if (not isinstance(rows, list) or len(rows) != 1
+            or set(rows[0]) != {"used"}
+            or type(rows[0]["used"]) is not int or rows[0]["used"] < 0):
+        raise ValueError("radar_research_attempts_untrusted")
+    return rows[0]["used"]
