@@ -45,7 +45,7 @@ def history_error_code(exc) -> str:
     """Static, log-safe identifier for a history-read failure."""
     import re
     code = str(exc)
-    if re.fullmatch(r"[a-z][a-z0-9_]{1,80}", code):
+    if re.fullmatch(r"[a-z][a-zA-Z0-9_]{1,80}", code):
         return code
     return "unclassified_" + type(exc).__name__
 
