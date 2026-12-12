@@ -27,13 +27,13 @@ class DeletedTwentyFourBloggerSafetyTests(unittest.TestCase):
     def test_the_24_are_not_pending_candidates(self):
         self.assertEqual(POLICY["blogger"]["deleted_by_owner_count"],24)
         self.assertEqual(POLICY["snapshot_counts"]["deleted_blogger_pending_authentication"],0)
-        self.assertEqual(POLICY["snapshot_counts"]["blogger_targets"],5)
+        self.assertEqual(POLICY["snapshot_counts"]["blogger_targets"],4)
         self.assertNotIn("historical_candidates_pending_authentication", POLICY["blogger"])
 
-    def test_current_scope_five_blogger_three_wordpress(self):
-        self.assertEqual(len(POLICY["blogger"]["current_targets"]),5)
+    def test_current_scope_four_blogger_three_wordpress(self):
+        self.assertEqual(len(POLICY["blogger"]["current_targets"]),4)
         self.assertEqual(len(POLICY["wordpress"]["current_targets"]),3)
-        self.assertEqual(POLICY["snapshot_counts"]["total_current_targets"],8)
+        self.assertEqual(POLICY["snapshot_counts"]["total_current_targets"],7)
         self.assertTrue(POLICY["snapshot_counts"]["future_blogs_allowed_after_verification"])
 
     def test_all_24_blogger_ids_fully_blocked(self):
@@ -68,7 +68,7 @@ class DeletedTwentyFourBloggerSafetyTests(unittest.TestCase):
                  for k in ("legacy_site_key","old_route_key") if t[k]}
         self.assertFalse(deadids & {x["identifier"] for x in routes.values()})
         self.assertFalse(oldkeys & set(routes))
-        self.assertEqual(sum(x["platform"]=="blogger" for x in routes.values()),6)  # 5+Ar excluded
+        self.assertEqual(sum(x["platform"]=="blogger" for x in routes.values()),5)  # 4+Ar excluded
         self.assertEqual(sum(x["platform"]=="wordpress" for x in routes.values()),3)
 
     def test_new_deleted_route_reintroduction_fails_closed_at_registry(self):
@@ -115,7 +115,7 @@ class DeletedTwentyFourBloggerSafetyTests(unittest.TestCase):
         self.assertEqual(report["passed"],50)
         self.assertEqual(report["outcomes"]["DELETED_BY_OWNER"],24)
         self.assertEqual(report["global_coverage_audit"]["cross_account_pending"],0)
-        self.assertEqual(report["current_active_sites"],8)
+        self.assertEqual(report["current_active_sites"],7)
         self.assertFalse(report["live_authorized"])
         self.assertEqual(report["cms_writes"],0)
 
