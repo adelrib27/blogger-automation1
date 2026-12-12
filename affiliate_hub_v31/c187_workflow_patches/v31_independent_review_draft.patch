@@ -1,0 +1,31 @@
+--- a/.github/workflows/v31_independent_review_draft.yml
++++ b/.github/workflows/v31_independent_review_draft.yml
+@@ -65,7 +65,9 @@
+           import json, os
+           from pathlib import Path
+           from affiliate_hub_v31.autonomous_review import PROFILE
+-          from affiliate_hub_v31.reviewed_draft_delivery import read_draft_history
++          from affiliate_hub_v31.reviewed_draft_delivery import (
++              history_error_code, read_draft_history_with_retry,
++          )
+           from affiliate_hub_v31.site_request_queue import load_requests
+           selected = os.environ["SITE"]
+           profiles = json.loads(PROFILE.read_text(encoding="utf-8"))
+@@ -75,9 +77,14 @@
+               or pilot and (not policy.get("pilot_sku") or os.environ["PILOT_SKU"] != policy["pilot_sku"])):
+               raise SystemExit("no_enabled_autonomous_site")
+           try:
+-              history = read_draft_history(selected)
+-          except Exception:
+-              raise SystemExit("authenticated_cms_history_failed_closed") from None
++              # C187: GET idempotente; retry só em falha transitória
++              # (429/5xx/rede). Fail-closed preservado: sem histórico
++              # autenticado completo, nada avança para o verificador.
++              history = read_draft_history_with_retry(selected)
++          except Exception as exc:
++              raise SystemExit(
++                  "authenticated_cms_history_failed_closed:"
++                  + history_error_code(exc)) from None
+           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+               print("history=" + json.dumps(history), file=output)
+           print("AUTHENTICATED_CMS_HISTORY_READ")

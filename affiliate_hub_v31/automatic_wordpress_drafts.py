@@ -119,8 +119,12 @@ class WordPressRestClient:
                 payload=json.loads(resp.read().decode("utf-8","replace"))
         except Exception as exc:
             # Não imprimir senha, URL completa, headers nem corpo.
-            raise WordPressAutoDraftError(
-                "wordpress_http_"+type(exc).__name__) from None
+            # C187: o status HTTP distingue credencial recusada (401/403)
+            # de instabilidade transitória (429/5xx) sem expor a resposta.
+            status = getattr(exc, "code", None)
+            suffix = str(status) if type(status) is int and 100 <= status <= 599 \
+                else type(exc).__name__
+            raise WordPressAutoDraftError("wordpress_http_"+suffix) from None
         if not isinstance(payload,(dict,list)):
             raise WordPressAutoDraftError("wordpress_invalid_response")
         return payload
