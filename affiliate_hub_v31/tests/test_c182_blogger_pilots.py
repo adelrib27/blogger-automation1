@@ -6,15 +6,17 @@ from affiliate_hub_v31.routing import sites
 from affiliate_hub_v31.autonomous_review import checked_claims
 
 class BloggerPilotProfilesTests(unittest.TestCase):
-    def test_three_pilots_registered_without_regular_enrollment(self):
+    def test_three_pilots_disabled_wordpress_only(self):
         keys=["blogger_cozinha_sem_complicacao","blogger_estilo","blogger_limpeza"]
         profiles=json.loads(VERIFIER_PROFILES.read_text(encoding="utf-8"))
         regular={v["site_key"] for v in load_requests()}
         pilots={v["site_key"] for v in load_requests(pilot=True)}
         for key in keys:
             with self.subTest(key=key):
+                # PR #212: Blogger desativado (WordPress-only); perfis
+                # históricos não entram em fila regular nem piloto.
                 self.assertNotIn(key,regular)
-                self.assertIn(key,pilots)
+                self.assertNotIn(key,pilots)
                 self.assertFalse(sites()[key]["publish_enabled"])
                 profile=profiles[key]
                 self.assertNotIn("draft_interval",profile)

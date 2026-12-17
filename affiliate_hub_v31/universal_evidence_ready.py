@@ -464,7 +464,7 @@ def safe_refill_preview(
 ) -> dict:
     """V31 real catalog READ + evidence + SEO + READY SQLite LAB.
 
-    No claim de \`READY\` é publicação/consentimento. Input dos candidatos
+    No claim de 'READY' é publicação/consentimento. Input dos candidatos
     deve vir dos adaptadores de pesquisa/IA/verificação FINAL; booleanos
     humanos não são inferidos nem gerados por este módulo.
     """
