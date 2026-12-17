@@ -83,6 +83,20 @@ class IndependentFactTests(unittest.TestCase):
                 else:
                     self.assertEqual(verified_related_post({"home": home}, profile)["url"], url)
 
+    def test_related_falls_back_to_exact_public_page_when_wp_json_unreachable(self):
+        home = "https://casa.example/"
+        url = home + "vasos/"
+        profile = {"related": [url, "Vasos para sala"], "related_wordpress_id": 305, "cluster": "vasos"}
+        page = b"<html><body><h1>Vasos para sala</h1><p>vasos</p></body></html>"
+        with patch("affiliate_hub_v31.autonomous_review._read",
+                   side_effect=[OSError("blocked"), page]):
+            self.assertEqual(verified_related_post({"home": home}, profile)["url"], url)
+        for side in ([OSError("blocked"), b"<html><body>outro</body></html>"],
+                     [OSError("blocked"), OSError("blocked")]):
+            with patch("affiliate_hub_v31.autonomous_review._read", side_effect=side):
+                with self.assertRaisesRegex(VerificationError, "related_public_article_unverified"):
+                    verified_related_post({"home": home}, profile)
+
     def test_hidden_text_is_excluded_from_public_article_checks(self):
         raw = b"<main>Visible <p hidden>Override</p><script>False</script>Text</main>"
         self.assertEqual(extract_text(raw), "visible text")
