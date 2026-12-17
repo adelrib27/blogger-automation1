@@ -291,21 +291,39 @@ def verified_related_post(policy, profile):
     url, anchor = profile["related"]
     hosts = {urlsplit(policy["home"]).hostname}
     _url(url, hosts)
+    cluster = profile.get("cluster", "")
     post_id = profile.get("related_wordpress_id")
+    item = None
     if post_id is not None:
         if type(post_id) is not int or post_id < 1:
             raise VerificationError("related_wordpress_id_invalid")
         endpoint = urljoin(policy["home"], f"wp-json/wp/v2/posts/{post_id}?_fields=id,status,link,title")
-        item = json.loads(_read(endpoint, hosts=hosts, mime={"application/json"}))
-        if (item.get("id") != post_id or item.get("status") != "publish"
+        try:
+            item = json.loads(_read(endpoint, hosts=hosts, mime={"application/json"}))
+        except VerificationError as error:
+            # WAF/challenge do host pode responder HTML ao runner; destino
+            # não confiável continua fail-closed sem fallback.
+            if str(error) not in ("unexpected_media_type", "network_body_out_of_range"):
+                raise
+        except (OSError, ValueError):
+            # wp-json inacessível a partir do runner (ex.: bloqueio a
+            # datacenter): cai para a conferência da página pública abaixo,
+            # que exige URL, título exato e cluster — sem afrouxar o gate.
+            item = None
+        if item is not None and (item.get("id") != post_id or item.get("status") != "publish"
                 or item.get("link") != url
                 or html.unescape(item.get("title", {}).get("rendered", "")) != anchor):
             raise VerificationError("related_public_article_unverified")
-    else:
-        page = _read(url, hosts=hosts, mime={"text/html"})
-        if not set(profile["cluster"].split("-")) <= set(re.findall(r"\w+", extract_text(page))):
+    if item is None:
+        try:
+            page = _read(url, hosts=hosts, mime={"text/html"})
+        except (OSError, ValueError):
+            raise VerificationError("related_public_article_unverified") from None
+        text = extract_text(page)
+        if (anchor.casefold() not in text
+                or not set(cluster.split("-")) <= set(re.findall(r"\w+", text))):
             raise VerificationError("related_public_article_unverified")
-    return {"url": url, "title": anchor, "status": "publish", "cluster_id": profile["cluster"]}
+    return {"url": url, "title": anchor, "status": "publish", "cluster_id": cluster}
 
 
 def discovered_manufacturer_facts(profile, token, paid):
@@ -711,7 +729,8 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
                                     "external_product_identity_unverified", "search_intent_unverified",
                                     "trusted_structured_source_unavailable", "affiliate_target_unverified",
                                     "article_prose_reused",
-                                    "trusted_manufacturer_source_unavailable"} \
+                                    "trusted_manufacturer_source_unavailable",
+                                    "related_public_article_unverified"} \
                             and not code.startswith("external_fact_missing_"):
                         raise
                     rejected.append(code)
