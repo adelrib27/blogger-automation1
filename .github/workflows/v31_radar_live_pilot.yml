@@ -1,0 +1,61 @@
+name: V31 C185 - piloto LIVE exclusivo Radar
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Preflight sem escrita ou publicar rascunho verificado 406
+        type: choice
+        required: true
+        default: preflight
+        options: [preflight, publish_verified_draft]
+permissions:
+  contents: read
+jobs:
+  radar-pilot:
+    if: >-
+      github.repository == 'adelrib27/blogger-automation1' &&
+      github.ref == 'refs/heads/main' &&
+      (inputs.task == 'preflight' ||
+       (inputs.task == 'publish_verified_draft' &&
+        vars.V31_AUTOLIVE_ACTIVE == 'true' &&
+        vars.V31_AUTOLIVE_PILOT_SITE == 'wordpress_radartechbr'))
+    runs-on: ubuntu-latest
+    environment: v31-autonomous-live
+    concurrency:
+      group: v31-editorial-catalog-single-writer
+      cancel-in-progress: false
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'boto3>=1.36,<2' 'cryptography>=42' requests google-api-python-client google-auth-httplib2 google-auth-oauthlib
+      - name: Prova assinada do DRAFT automático 406 e política Radar
+        env:
+          V31_AUTODRAFT_ACTIVE: ${{ vars.V31_AUTODRAFT_ACTIVE }}
+          V31_AUTOLIVE_ACTIVE: ${{ vars.V31_AUTOLIVE_ACTIVE }}
+          V31_AUTOLIVE_PILOT_SITE: ${{ vars.V31_AUTOLIVE_PILOT_SITE }}
+          V31_VERIFIED_DRAFT: '{"status":"DRAFT_VERIFIED","site_key":"wordpress_radartechbr","draft_id":"406","fingerprint":"2d869a40a23547351c44cc6c9e796da795f47622d7b92811f8be16bdbc7b24f6","html_sha256":"68f5b60808d1b287fd909191f3cdedd9ddb6341469a96e44ebe8188dad062dc6"}'
+          V31_AUTO_LIVE_APPROVED_POLICY_SHA256: ${{ vars.V31_AUTO_LIVE_APPROVED_POLICY_SHA256 }}
+          V31_AUTONOMOUS_RELEASE_PUBLIC_KEY_HEX: ${{ vars.V31_AUTONOMOUS_RELEASE_PUBLIC_KEY_HEX }}
+          V31_EDITORIAL_R2_ACCOUNT_ID: ${{ vars.V31_EDITORIAL_R2_ACCOUNT_ID }}
+          V31_EDITORIAL_R2_BUCKET: ${{ vars.V31_EDITORIAL_R2_BUCKET }}
+          V31_EDITORIAL_R2_ACCESS_KEY_ID: ${{ secrets.V31_EDITORIAL_R2_ACCESS_KEY_ID }}
+          V31_EDITORIAL_R2_SECRET_ACCESS_KEY: ${{ secrets.V31_EDITORIAL_R2_SECRET_ACCESS_KEY }}
+          V31_D1_ACCOUNT_ID: ${{ vars.V31_EDITORIAL_R2_ACCOUNT_ID }}
+          V31_D1_DATABASE_ID: 9bfce7a4-6167-4bfc-a65e-a74c1a34f064
+          V31_D1_API_TOKEN: ${{ secrets.V31_D1_API_TOKEN }}
+          V31_D1_SAFE_WRITES_ENABLED: ${{ inputs.task == 'publish_verified_draft' && 'V31_D1_SAFE_SQL_ONLY' || '' }}
+          V31_WORDPRESS_SITE_CREDENTIALS_JSON: ${{ secrets.V31_WORDPRESS_SITE_CREDENTIALS_JSON }}
+          TASK: ${{ inputs.task }}
+        run: |
+          if [ "$TASK" = preflight ]; then
+            python -m affiliate_hub_v31.autonomous_live --execute-approved-policy --radar-pilot --preflight
+          elif [ "$TASK" = publish_verified_draft ]; then
+            python -m affiliate_hub_v31.autonomous_live --execute-approved-policy --radar-pilot
+          else
+            exit 1
+          fi

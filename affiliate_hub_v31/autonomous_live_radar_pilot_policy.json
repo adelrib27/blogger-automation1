@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "activation": "approved",
+  "sites": {
+    "wordpress_radartechbr": {
+      "max_attempts_per_utc_day": 1,
+      "minimum_interval_seconds": 86400,
+      "minimum_article_words": 350
+    }
+  }
+}

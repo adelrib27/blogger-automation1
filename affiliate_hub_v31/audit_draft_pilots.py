@@ -49,6 +49,17 @@ def _verified_exact_content(*, job: dict, content: object) -> bool:
     )
 
 
+def _expected_status(job, post_id, platform):
+    attempt=job.get("live_attempt_status")
+    if attempt is None:
+        return "draft", "DRAFT_VERIFIED"
+    if (attempt!="PUBLISHED" or str(job.get("live_post_id"))!=str(post_id)
+            or not isinstance(job.get("live_policy_sha256"),str)
+            or not HEX64.fullmatch(job["live_policy_sha256"])):
+        return None,"LIVE_LEDGER_RECONCILIATION_REQUIRED"
+    return ("publish" if platform=="wordpress" else "live"),"LIVE_VERIFIED"
+
+
 def _wordpress_outcome(job: dict, route: dict, client) -> str:
     settings = client.site_settings()
     if not isinstance(settings, dict) or not wordpress._verify_blog_url(
@@ -71,8 +82,11 @@ def _wordpress_outcome(job: dict, route: dict, client) -> str:
     if (not isinstance(post, dict) or post.get("id") != post_id or
             slug not in (post.get("slug"), post.get("generated_slug"))):
         return "CMS_IDENTITY_CONFLICT"
-    if post.get("status") != "draft":
-        return "EXISTING_NON_DRAFT_POST"
+    expected, outcome = _expected_status(job,post_id,"wordpress")
+    if expected is None:
+        return outcome
+    if post.get("status") != expected:
+        return "LIVE_STATUS_CONFLICT" if expected != "draft" else "EXISTING_NON_DRAFT_POST"
     title = post.get("title")
     raw = post.get("content")
     if (not isinstance(title, dict) or
@@ -81,7 +95,7 @@ def _wordpress_outcome(job: dict, route: dict, client) -> str:
         return "CMS_CONTENT_UNVERIFIABLE"
     if not _verified_exact_content(job=job, content=raw.get("raw")):
         return "CMS_HTML_OR_SKU_CONFLICT"
-    return "DRAFT_VERIFIED"
+    return outcome
 
 
 def _blogger_outcome(job: dict, route: dict, service) -> str:
@@ -107,13 +121,16 @@ def _blogger_outcome(job: dict, route: dict, service) -> str:
             str((post.get("blog") or {}).get("id")) != blog_id or
             marker not in (post.get("labels") or [])):
         return "CMS_IDENTITY_CONFLICT"
-    if str(post.get("status", "")).lower() != "draft":
-        return "EXISTING_NON_DRAFT_POST"
+    expected,outcome = _expected_status(job,post_id,"blogger")
+    if expected is None:
+        return outcome
+    if str(post.get("status", "")).lower() != expected:
+        return "LIVE_STATUS_CONFLICT" if expected != "draft" else "EXISTING_NON_DRAFT_POST"
     if not isinstance(post.get("title"), str) or not post["title"].strip():
         return "CMS_CONTENT_UNVERIFIABLE"
     if not _verified_exact_content(job=job, content=post.get("content")):
         return "CMS_HTML_OR_SKU_CONFLICT"
-    return "DRAFT_VERIFIED"
+    return outcome
 
 
 def audit(*, query=None, requests=None, routes=None,
@@ -141,6 +158,7 @@ def audit(*, query=None, requests=None, routes=None,
     summaries = []
     total = 0
     verified = 0
+    live_verified = 0
     seen = set()
     for requested in active:
         if not isinstance(requested, dict):
@@ -157,9 +175,13 @@ def audit(*, query=None, requests=None, routes=None,
         seen.add(site_key)
         campaign = route["campaign"]
         rows = query("""
-            SELECT site_key, campaign, fingerprint, product_key, html_sha256, status
-            FROM v31_ready_jobs WHERE site_key=? AND campaign=? AND status='USED'
-            ORDER BY used_epoch DESC LIMIT ?
+            SELECT j.site_key, j.campaign, j.fingerprint, j.product_key, j.html_sha256, j.status,
+                   l.status AS live_attempt_status, l.post_id AS live_post_id,
+                   l.policy_sha256 AS live_policy_sha256
+            FROM v31_ready_jobs j LEFT JOIN v31_autonomous_live_attempts l
+              ON l.site_key=j.site_key AND l.campaign=j.campaign AND l.fingerprint=j.fingerprint
+            WHERE j.site_key=? AND j.campaign=? AND j.status='USED'
+            ORDER BY j.used_epoch DESC LIMIT ?
         """, (site_key, campaign, MAX_USED_JOBS_PER_SITE + 1))
         if (not isinstance(rows, list) or
                 len(rows) > MAX_USED_JOBS_PER_SITE or
@@ -193,18 +215,20 @@ def audit(*, query=None, requests=None, routes=None,
                     counts[outcome] = counts.get(outcome, 0) + 1
         total += len(rows)
         verified += counts.get("DRAFT_VERIFIED", 0)
+        live_verified += counts.get("LIVE_VERIFIED", 0)
         summaries.append({
             "site_key": site_key,
             "used_jobs_checked": len(rows),
             "drafts_verified": counts.get("DRAFT_VERIFIED", 0),
+            "live_verified": counts.get("LIVE_VERIFIED", 0),
             "outcomes": counts,
         })
-    if verified < total:
+    if verified + live_verified < total:
         status = "BLOCKED_RECONCILIATION"
     elif total == 0:
         status = "NO_USED_JOBS_TO_VERIFY"
     else:
-        status = "ALL_USED_DRAFTS_VERIFIED"
+        status = "ALL_USED_DRAFTS_AND_LIVE_VERIFIED" if live_verified else "ALL_USED_DRAFTS_VERIFIED"
     return {
         "mode": "READ_ONLY_D1_USED_CMS_GET",
         "status": status,
@@ -212,7 +236,8 @@ def audit(*, query=None, requests=None, routes=None,
         "used_jobs_checked": total,
         "drafts_verified": verified,
         "reports": summaries,
-        "all_used_jobs_verified": total > 0 and verified == total,
+        "live_verified": live_verified,
+        "all_used_jobs_verified": total > 0 and verified + live_verified == total,
         "no_new_post_authorized": True,
         "cms_writes": 0, "d1_writes": 0, "shopee_writes": 0,
         "automatic_live_authorized": False,

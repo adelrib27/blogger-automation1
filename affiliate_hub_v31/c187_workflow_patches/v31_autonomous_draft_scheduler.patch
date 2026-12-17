@@ -1,0 +1,231 @@
+--- a/.github/workflows/v31_autonomous_draft_scheduler.yml
++++ b/.github/workflows/v31_autonomous_draft_scheduler.yml
+@@ -82,6 +82,8 @@
+     environment: v31-editorial-safe
+     outputs:
+       site: ${{ steps.site.outputs.site }}
++      radar_slot: ${{ steps.site.outputs.radar_slot }}
++      radar_slot_missed: ${{ steps.site.outputs.radar_slot_missed }}
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -99,6 +101,7 @@
+           V31_D1_DATABASE_ID: 9bfce7a4-6167-4bfc-a65e-a74c1a34f064
+           V31_D1_API_TOKEN: ${{ secrets.V31_D1_API_TOKEN }}
+           REQUESTED: ${{ inputs.site_key }}
++          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+           IS_SCHEDULE: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+           RADAR_PUBLICATION_SLOT: ${{ github.event_name == 'schedule' && github.event.schedule == '30 14 * * *' && 'true' || 'false' }}
+           V31_AUTOLIVE_ACTIVE: ${{ vars.V31_AUTOLIVE_ACTIVE }}
+@@ -111,7 +114,9 @@
+         run: |
+           python - <<'PY'
+           import json, os, time
++          from datetime import datetime
+           from pathlib import Path
++          from zoneinfo import ZoneInfo
+           from affiliate_hub_v31.autonomous_review import PROFILE
+           from affiliate_hub_v31.d1_http_runner import CloudflareD1HTTPRunner
+           from affiliate_hub_v31.d1_universal_ready import UniversalD1ReadyState
+@@ -119,48 +124,99 @@
+           from affiliate_hub_v31.routing import sites as site_routes
+           from affiliate_hub_v31.site_request_queue import (
+               load_requests, autonomous_sites_for_writes, scheduled_draft_pilot,
+-              radar_scheduled_sites, radar_live_slot_status,
++              radar_scheduled_sites, radar_live_slot_status, radar_live_window_status,
++              radar_research_attempts_today,
+           )
+           settings = json.loads(PROFILE.read_text(encoding="utf-8"))
+           registered = {r["site_key"] for r in load_requests() if r["site_key"] in settings}
+           # Manual canary is an explicit site choice; schedule may only
+           # migrate routes granted by BOTH the arm and rollout variables.
+           preferred = os.environ["REQUESTED"]
+-          if os.environ["RADAR_PUBLICATION_SLOT"] == "true":
+-              preferred = "wordpress_radartechbr"
++          now = int(time.time())
++          radar = "wordpress_radartechbr"
++          is_schedule = os.environ["IS_SCHEDULE"] == "true"
++          autolive = (os.environ["V31_AUTOLIVE_ACTIVE"] == "true"
++                      and os.environ["V31_AUTOLIVE_PILOT_SITE"] == radar)
++          # C187: a string do cron não é prova de horário — o GitHub pode atrasar
++          # o evento dedicado por horas e dispará-lo de madrugada. A janela local
++          # America/Recife decide; o cron do piloto dentro da janela é catch-up.
++          window = radar_live_window_status(now_epoch=now) if is_schedule else "MANUAL"
++          local = datetime.fromtimestamp(now, ZoneInfo("America/Recife"))
++          print("RADAR_SLOT_DIAGNOSTIC schedule=" + os.environ.get("SCHEDULE_CRON", "")
++                + " recife=" + local.isoformat() + " window=" + window
++                + " autolive=" + str(autolive).lower())
++          outputs = {"site": "", "radar_slot": "false", "radar_slot_missed": "false"}
++          def emit():
++              with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
++                  for key, value in outputs.items():
++                      print(key + "=" + value, file=output)
++          def d1_query():
++              return CloudflareD1HTTPRunner.from_environment(allow_mutations=False)
++          dedicated = os.environ["RADAR_PUBLICATION_SLOT"] == "true"
++          pilot_schedule = os.environ["IS_PILOT_SCHEDULE"] == "true"
++          if is_schedule and autolive and dedicated and window != "IN_WINDOW":
++              # Evento dedicado atrasado/adiantado: não consumir a tentativa do
++              # dia fora da janela. O catch-up do piloto cobre a janela de hoje;
++              # se ela já passou, o alerta registra o slot perdido.
++              print("RADAR_SLOT_OUTSIDE_WINDOW")
++              outputs["radar_slot_missed"] = "true" if window == "AFTER_WINDOW" else "false"
++              emit()
++              raise SystemExit(0)
++          radar_slot = False
++          if (is_schedule and autolive and window == "IN_WINDOW"
++                  and (dedicated or (pilot_schedule
++                                     and scheduled_draft_pilot(settings) == radar))):
+               sites = radar_scheduled_sites(settings, dedicated=True)
+-          elif os.environ["IS_PILOT_SCHEDULE"] == "true":
++              if sites != [radar]:
++                  raise SystemExit("no_configured_site")
++              slot = radar_live_slot_status(d1_query(), now_epoch=now)
++              print("RADAR_LIVE_SLOT: " + slot)
++              if slot != "DUE":
++                  emit()
++                  raise SystemExit(0)
++              if radar_research_attempts_today(d1_query(), now_epoch=now) > 0:
++                  # Já houve tentativa de pesquisa hoje (ex.: ciclo das 11h30 com
++                  # NO_NEW_OFFER). Catch-up não repete nem queima cota de novo.
++                  print("RADAR_SLOT_ALREADY_ATTEMPTED_TODAY")
++                  emit()
++                  raise SystemExit(0)
++              preferred = radar
++              radar_slot = True
++              outputs["radar_slot"] = "true"
++              emit()
++          elif pilot_schedule:
+               preferred = scheduled_draft_pilot(settings)
+               sites = [preferred] if preferred else []
+           else:
+-              sites = sorted(autonomous_sites_for_writes() if
+-                             os.environ["IS_SCHEDULE"] == "true" else registered)
+-          if os.environ["IS_SCHEDULE"] == "true" and os.environ["RADAR_PUBLICATION_SLOT"] != "true":
++              sites = sorted(autonomous_sites_for_writes() if is_schedule else registered)
++          if is_schedule and not radar_slot:
+               allowed = radar_scheduled_sites(settings, dedicated=False, candidates=sites)
+               if preferred and preferred not in allowed:
+                   print("RADAR_RESERVED_FOR_1130")
++                  if (autolive and preferred == radar and window == "AFTER_WINDOW"
++                          and local.hour == 13
++                          and radar_live_slot_status(d1_query(), now_epoch=now) == "DUE"
++                          and radar_research_attempts_today(d1_query(), now_epoch=now) == 0):
++                      # Janela passou sem nenhuma tentativa: slot perdido visível.
++                      print("RADAR_SLOT_MISSED_NO_ATTEMPT")
++                      outputs["radar_slot_missed"] = "true"
++                  emit()
+                   raise SystemExit(0)
+               if sites and not allowed:
+                   print("RADAR_RESERVED_FOR_1130")
++                  emit()
+                   raise SystemExit(0)
+               sites = allowed
+           if not sites or (preferred and preferred not in sites):
+               raise SystemExit("no_configured_site")
+-          now = int(time.time())
+-          if os.environ["RADAR_PUBLICATION_SLOT"] == "true":
+-              slot = radar_live_slot_status(CloudflareD1HTTPRunner.from_environment(allow_mutations=False), now_epoch=now)
+-              print("RADAR_LIVE_SLOT: " + slot)
+-              if slot != "DUE":
+-                  raise SystemExit(0)
+           start = now // 14400 % len(sites)
+           ordered = [preferred] if preferred else sites[start:] + sites[:start]
+           selected = ""
+           routes = site_routes()
+           for key in ordered:
+               policy = settings[key]
+-              if os.environ["IS_SCHEDULE"] == "true":
+-                  state = UniversalD1ReadyState(
+-                      CloudflareD1HTTPRunner.from_environment(allow_mutations=False))
++              if is_schedule:
++                  state = UniversalD1ReadyState(d1_query())
+                   status = draft_window_status(state=state, route=routes[key],
+                                                profile=policy, now_epoch=now)
+                   print(f"{key}: {status}")
+@@ -168,8 +224,8 @@
+                       continue
+               selected = key
+               break
+-          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+-              print("site=" + selected, file=output)
++          outputs["site"] = selected
++          emit()
+           PY
+   choose-pilot-fallback:
+     # Wait for the regular cycle to release the shared DRAFT writer.
+@@ -256,9 +312,13 @@
+ 
+   release:
+     needs: [choose-one, draft]
++    # C187: o release segue o slot confirmado pela janela local
++    # (choose-one), não a string do cron — catch-up do piloto dentro
++    # da janela publica no mesmo ciclo; evento atrasado fora da
++    # janela nunca chega aqui. Gates de política/hash/ledger intactos.
+     if: >-
+       github.event_name == 'schedule' &&
+-      github.event.schedule == '30 14 * * *' &&
++      needs.choose-one.outputs.radar_slot == 'true' &&
+       github.repository == 'adelrib27/blogger-automation1' &&
+       github.ref == 'refs/heads/main' &&
+       vars.V31_AUTODRAFT_ACTIVE == 'true' &&
+@@ -354,3 +414,59 @@
+               print("### Estado operacional V31", file=summary)
+               print("```json", json.dumps(result, indent=2), "```", sep="\n", file=summary)
+           PY
++
++  radar-slot-alert:
++    # C187: slot diário do Radar nunca termina em silêncio. Se o ciclo
++    # da janela não gerar verified_draft/publicação, ou a janela passar
++    # sem tentativa, abre issue deduplicada por data (Recife).
++    needs: [choose-one, draft, release]
++    if: >-
++      always() && !cancelled() &&
++      github.event_name == 'schedule' &&
++      github.repository == 'adelrib27/blogger-automation1' &&
++      github.ref == 'refs/heads/main' &&
++      (needs.choose-one.outputs.radar_slot_missed == 'true' ||
++       (needs.choose-one.outputs.radar_slot == 'true' &&
++        (needs.draft.result != 'success' ||
++         needs.draft.outputs.verified_draft == '' ||
++         needs.release.result != 'success')))
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    permissions:
++      contents: read
++      issues: write
++    env:
++      GH_TOKEN: ${{ github.token }}
++      RADAR_SLOT: ${{ needs.choose-one.outputs.radar_slot }}
++      RADAR_SLOT_MISSED: ${{ needs.choose-one.outputs.radar_slot_missed }}
++      DRAFT_RESULT: ${{ needs.draft.result }}
++      RELEASE_RESULT: ${{ needs.release.result }}
++      VERIFIED_DRAFT_PRESENT: ${{ needs.draft.outputs.verified_draft != '' }}
++      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
++    steps:
++      - name: Abrir issue do slot Radar sem publicação (deduplicada por data)
++        run: |
++          set -euo pipefail
++          day="$(TZ=America/Recife date +%F)"
++          title="[V31] Radar slot 11h30 sem publicação — ${day}"
++          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
++            --search "in:title Radar slot 11h30 sem publicação ${day}" \
++            --json number,title \
++            --jq "[.[] | select(.title == \"${title}\")] | length")"
++          if [ "$existing" != "0" ]; then
++            echo "RADAR_SLOT_ALERT_ALREADY_OPEN ${day}"
++            exit 0
++          fi
++          body="O slot diário do Radar Tech BR (11h30 America/Recife) terminou sem publicação confirmada neste ciclo.
++
++          - Run: ${RUN_URL}
++          - radar_slot: ${RADAR_SLOT}
++          - radar_slot_missed: ${RADAR_SLOT_MISSED}
++          - draft: ${DRAFT_RESULT}
++          - verified_draft presente: ${VERIFIED_DRAFT_PRESENT}
++          - release: ${RELEASE_RESULT}
++
++          Conferir no run o RADAR_SLOT_DIAGNOSTIC, o motivo do verificador (ex.: NO_NEW_OFFER) e o código de authenticated_cms_history_failed_closed, se houver. Se um catch-up posterior dentro da janela publicar, fechar esta issue registrando o run que publicou. Não forçar publicação fora do ciclo."
++          gh issue create --repo "$GITHUB_REPOSITORY" \
++            --title "$title" --body "$body"
++          echo "RADAR_SLOT_ALERT_ISSUE_CREATED ${day}"

@@ -1,4 +1,4 @@
-"""C65 — fila multi-site real: Blogger e WordPress, campanhas nunca copiadas."""
+"""C65 — fila multi-site real WordPress-only (PR #212), campanhas nunca copiadas."""
 import unittest
 from pathlib import Path
 
@@ -9,21 +9,24 @@ ROOT=Path(__file__).resolve().parents[2]
 
 
 class MultiPlatformEnrollmentTests(unittest.TestCase):
-    def test_real_blogger_and_wordpress_requests_are_continuous_and_isolated(self):
+    def test_wordpress_requests_continuous_and_blogger_disabled(self):
         requests={entry["site_key"]:entry for entry in load_requests()}
-        blogger=requests["blogger_moveis_para_cada_canto"]
-        wordpress=requests["wordpress_casa_decoracao"]
+        # PR #212 (2026-12-15): automações Blogger desativadas pelo
+        # Adeilton; nenhum site blogger entra na fila ativa.
+        self.assertTrue(all(e["platform"]=="wordpress"
+                            for e in requests.values()))
+        self.assertNotIn("blogger_moveis_para_cada_canto",requests)
+        casa=requests["wordpress_casa_decoracao"]
+        radar=requests["wordpress_radartechbr"]
         routes=sites()
-        self.assertEqual(blogger["platform"],"blogger")
-        self.assertEqual(wordpress["platform"],"wordpress")
-        self.assertIsNone(blogger["articles"])
-        self.assertIsNone(wordpress["articles"])
-        self.assertTrue(blogger["enabled"] and wordpress["enabled"])
-        self.assertNotEqual(routes[blogger["site_key"]]["campaign"],
-                            routes[wordpress["site_key"]]["campaign"])
-        self.assertTrue(routes[wordpress["site_key"]]["identifier"].startswith("https://"))
-        self.assertFalse(routes[wordpress["site_key"]]["publish_enabled"])
-        self.assertEqual(wordpress["topic"],"vaso decorativo")
+        self.assertIsNone(casa["articles"])
+        self.assertIsNone(radar["articles"])
+        self.assertTrue(casa["enabled"] and radar["enabled"])
+        self.assertNotEqual(routes[casa["site_key"]]["campaign"],
+                            routes[radar["site_key"]]["campaign"])
+        self.assertTrue(routes[casa["site_key"]]["identifier"].startswith("https://"))
+        self.assertFalse(routes[casa["site_key"]]["publish_enabled"])
+        self.assertEqual(casa["topic"],"vaso decorativo")
 
     def test_schedule_is_draft_only_and_can_be_paused(self):
         wf=(ROOT/".github/workflows/v31_universal_wordpress_autodraft_daily.yml").read_text()
