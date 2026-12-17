@@ -1,19 +1,14 @@
 name: V31 C89 - medir candidatos verificaveis no R2 SAFE
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'affiliate_hub_v31/supply_probe.py'
-      - '.github/workflows/v31_c89_supply_readonly.yml'
   workflow_dispatch:
     inputs:
       site_key:
         type: choice
         required: true
-        default: blogger_moveis_para_cada_canto
+        default: wordpress_casa_decoracao
         options:
-          - blogger_moveis_para_cada_canto
           - wordpress_casa_decoracao
+          - wordpress_oficina_garagem
 permissions:
   contents: read
 concurrency:
