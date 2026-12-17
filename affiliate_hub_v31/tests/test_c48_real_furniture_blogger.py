@@ -33,15 +33,21 @@ class FurnitureBloggerLaunchTests(unittest.TestCase):
         self.assertNotIn("CASAED", query)
         self.assertIn("generateShortLink", query)
 
-    def test_real_blog_request_now_continuous_cache_only(self):
-        # C49 histórico: 3 LIVE iniciais entregues. C61 autorização atual
-        # é contínua; a fila só cacheia links, nunca publica posts.
-        requests=[x for x in load_requests() if x["site_key"] == KEY]
-        self.assertEqual(len(requests),1)
-        request=requests[0]
+    def test_real_blog_request_disabled_wordpress_only(self):
+        # PR #212 (2026-12-15): Adeilton desativou as automações Blogger;
+        # operação é WordPress-only. Rota/perfil históricos permanecem
+        # registrados, mas o pedido não entra em nenhuma fila ativa.
+        self.assertNotIn(KEY,[x["site_key"] for x in load_requests()])
+        self.assertNotIn(KEY,[x["site_key"] for x in load_requests(pilot=True)])
+        self.assertNotIn(KEY,[x["site_key"] for x in load_requests(commercial=True)])
+        from pathlib import Path
+        request=json.loads((Path(__file__).resolve().parents[1]
+            /"site_requests.d"/f"{KEY}.json").read_text(encoding="utf-8"))
         self.assertIsNone(request["articles"])
         self.assertEqual(request["platform"],"blogger")
-        self.assertTrue(request["enabled"])
+        self.assertFalse(request["enabled"])
+        self.assertFalse(request["commercial_enabled"])
+        self.assertFalse(request["pilot_enabled"])
         for keyword in ("sofá","guarda-roupa","mesa","escritório"):
             self.assertIn(keyword,request["topic"])
         self.assertIs(sites()[KEY]["publish_enabled"],False)

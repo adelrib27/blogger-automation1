@@ -75,7 +75,8 @@ class RetiredRadarWorkflowTests(unittest.TestCase):
 
     def test_scheduled_pilot_requires_its_own_target_and_keeps_regular_rollout(self):
         radar = "wordpress_radartechbr"
-        regular = "blogger_moveis_para_cada_canto"
+        # PR #212 WordPress-only: rollout regular é um site WordPress.
+        regular = "wordpress_casa_decoracao"
         profiles = json.loads(autonomous_review.PROFILE.read_text(encoding="utf-8"))
         self.assertIn(radar, [request["site_key"] for request in load_requests()])
         with patch.dict(os.environ, {"V31_AUTODRAFT_ACTIVE": "true",
