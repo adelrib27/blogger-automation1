@@ -15,6 +15,7 @@ from .d1_universal_ready import UniversalD1ReadyState
 from .editorial_cadence import draft_window_status
 from .r2_state import R2State
 from .routing import sites
+from .site_request_queue import MAX_BUDGET
 
 
 def audit(site_key):
@@ -65,13 +66,18 @@ def audit(site_key):
                        "WHERE site_key=? AND campaign=? AND day_utc=? ORDER BY kind", (*tenant, day))
         conversions = query("SELECT COUNT(*) AS total FROM v31_shopee_conversion_attempts "
                             "WHERE campaign=? AND day_utc=?", (campaign, day))
+        conversions_global = query("SELECT COUNT(*) AS total FROM v31_shopee_conversion_attempts "
+                                   "WHERE day_utc=?", (day,))
         window = draft_window_status(
             state=UniversalD1ReadyState(query), route=route,
             profile=profiles.get(site_key, {}), now_epoch=int(now.timestamp()),
         )
         return {"jobs": jobs, "research_today": budget,
                 "configured_daily_research_cap": profiles.get(site_key, {}).get("daily_research_attempts"),
-                "conversion_attempts_today": conversions[0]["total"], "dispatch_window": window}
+                "conversion_attempts_today": conversions[0]["total"], 
+                "conversion_attempts_today_global": conversions_global[0]["total"],
+                "conversion_daily_cap_global": MAX_BUDGET,
+                "dispatch_window": window}
 
     def r2():
         storage = R2State.from_env()
