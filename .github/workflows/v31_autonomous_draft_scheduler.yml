@@ -152,7 +152,10 @@ jobs:
           if not sites or (preferred and preferred not in sites):
               raise SystemExit("no_configured_site")
           now = int(time.time())
-          if os.environ["RADAR_PUBLICATION_SLOT"] == "true":
+          if os.environ["RADAR_PUBLICATION_SLOT"] == "true" or (
+              os.environ["IS_PILOT_SCHEDULE"] == "true"
+              and preferred == "wordpress_radartechbr"
+          ):
               slot = radar_live_slot_status(CloudflareD1HTTPRunner.from_environment(allow_mutations=False), now_epoch=now)
               print("RADAR_LIVE_SLOT: " + slot)
               if slot != "DUE":
@@ -263,7 +266,7 @@ jobs:
     needs: [choose-one, draft]
     if: >-
       github.event_name == 'schedule' &&
-      github.event.schedule == '30 14 * * *' &&
+      (github.event.schedule == '30 14 * * *' || github.event.schedule == '2-52/10 * * * *') &&
       github.repository == 'adelrib27/blogger-automation1' &&
       github.ref == 'refs/heads/main' &&
       vars.V31_AUTODRAFT_ACTIVE == 'true' &&
