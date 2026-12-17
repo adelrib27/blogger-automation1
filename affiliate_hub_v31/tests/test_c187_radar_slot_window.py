@@ -39,6 +39,11 @@ class RadarWindowTests(unittest.TestCase):
         self.assertEqual(q.radar_live_window_status(now_epoch=epoch(23, 59)),
                          "AFTER_WINDOW")
 
+    def test_delayed_dedicated_cron_skips_instead_of_failing(self):
+        scheduler = (ROOT / ".github/workflows/v31_autonomous_draft_scheduler.yml").read_text(encoding="utf-8")
+        self.assertIn("RADAR_SLOT_OUTSIDE_WINDOW_SKIP", scheduler)
+        self.assertIn("radar_live_window_status(now_epoch=int(time.time()))", scheduler)
+
     def test_window_rejects_untrusted_epoch(self):
         for bad in (-1, 1.5, "now", None, True):
             with self.assertRaises(ValueError):
