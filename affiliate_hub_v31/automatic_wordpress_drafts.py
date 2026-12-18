@@ -18,7 +18,7 @@ import html
 import json
 import os
 import re
-import tempfile
+import socket; import ssl; import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -39,6 +39,7 @@ from .site_request_queue import load_requests
 from .taxonomy import normalize
 from .legacy_cms_collision import audit_candidate_history
 
+def _url_error_category(exc): reason = getattr(exc, "reason", None); return "timeout" if isinstance(reason, (TimeoutError, socket.timeout)) else "dns" if isinstance(reason, socket.gaierror) else "ssl" if isinstance(reason, ssl.SSLError) else "connection_reset" if isinstance(reason, ConnectionResetError) else "other"
 
 class WordPressAutoDraftError(ValueError):
     pass
@@ -123,7 +124,7 @@ class WordPressRestClient:
             # de instabilidade transitória (429/5xx) sem expor a resposta.
             status = getattr(exc, "code", None)
             suffix = str(status) if type(status) is int and 100 <= status <= 599 \
-                else type(exc).__name__
+                else f"URLError_{_url_error_category(exc)}" if isinstance(exc, urllib.error.URLError) else type(exc).__name__
             raise WordPressAutoDraftError("wordpress_http_"+suffix) from None
         if not isinstance(payload,(dict,list)):
             raise WordPressAutoDraftError("wordpress_invalid_response")
