@@ -415,7 +415,7 @@ class WordPressUniversalDraftTests(unittest.TestCase):
                with Catalog(self.dbpath) as cat:
                             result=m.run(site_key=KEY,execute_draft=True,
                                   wp_client=wp,catalog=cat)
-          self.assertEqual(result["status"],"DRAFT_CREATED")
+           self.assertEqual(result["status"],"DRAFT_CREATED")
            self.assertEqual(model.call_count,2)
            self.assertEqual(len(wp.writes),1)
            self.assertEqual(wp.writes[0]["status"],"draft")
