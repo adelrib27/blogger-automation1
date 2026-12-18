@@ -68,6 +68,31 @@ class IndependentFactTests(unittest.TestCase):
         self.assertEqual(len(facts), 2)
         scrape.assert_called_once_with(url, "fixture")
 
+    def test_discovery_targets_single_host_and_reports_sanitized_reasons(self):
+        url = "https://maker.example/catalog/model-ab123"
+        profile = {**self.profile, "query": "Marca Exemplar AB123",
+                   "manufacturer_pages": [{"host": "maker.example", "path_prefix": "/catalog/",
+                                           "path_model": "ab123", "canonical_url": url}],
+                   "manufacturer_title_identity": "modelo ab123"}
+        good = "Marca Exemplar Modelo AB123. Largura: 30 cm. Material: vidro."
+        for title in ("Outra página", "Marca Exemplar Modelo AB123"):
+            with self.subTest(title=title), patch(
+                    "affiliate_hub_v31.autonomous_review.firecrawl",
+                    return_value={"web": []}) as search, patch(
+                    "affiliate_hub_v31.autonomous_review.scrape_source", return_value={
+                        "metadata": {"url": url + "/", "title": title}, "markdown": good}):
+                paid = lambda kind, fetch: fetch()
+                if title == "Outra página":
+                    with self.assertRaisesRegex(
+                            VerificationError,
+                            "trusted_manufacturer_source_unavailable:title_identity_mismatch$"):
+                        discovered_manufacturer_facts(profile, "fixture", paid)
+                else:
+                    facts, _, _ = discovered_manufacturer_facts(profile, "fixture", paid)
+                    self.assertEqual(len(facts), 2)
+                self.assertEqual(search.call_args.args[2]["query"],
+                                 "site:maker.example Marca Exemplar AB123")
+
     def test_configured_wordpress_reference_requires_exact_published_post(self):
         home = "https://casa.example/"
         url = home + "vasos/"
