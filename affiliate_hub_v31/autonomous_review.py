@@ -285,7 +285,7 @@ def _research(*, state, tenant, cap, callback, recovery_search=False):
             raise VerificationError("research_lease_release_unverified")
 
 
-def verified_related_post(policy, profile):
+def verified_related_post(policy, profile, authenticated_related=None):
     if not profile.get("related"):
         return None
     url, anchor = profile["related"]
@@ -297,6 +297,18 @@ def verified_related_post(policy, profile):
     if post_id is not None:
         if type(post_id) is not int or post_id < 1:
             raise VerificationError("related_wordpress_id_invalid")
+        # Prova do job authenticated-history: o host pode bloquear leitura
+        # nao autenticada do runner (WAF 403 na pagina e no wp-json), mas o
+        # historico autenticado ja leu este post com credenciais do site.
+        # So aceita id/status/link/titulo exatos; divergencia e fail-closed
+        # sem fallback publico mascarando o problema.
+        for entry in authenticated_related or []:
+            if isinstance(entry, dict) and entry.get("id") == post_id:
+                if (entry.get("status") != "publish" or entry.get("link") != url
+                        or html.unescape(str(entry.get("title", ""))) != anchor):
+                    raise VerificationError("related_public_article_unverified")
+                return {"url": url, "title": anchor, "status": "publish",
+                        "cluster_id": cluster}
         endpoint = urljoin(policy["home"], f"wp-json/wp/v2/posts/{post_id}?_fields=id,status,link,title")
         try:
             item = json.loads(_read(endpoint, hosts=hosts, mime={"application/json"}))
@@ -368,7 +380,8 @@ def discovered_manufacturer_facts(profile, token, paid):
     raise VerificationError("trusted_manufacturer_source_unavailable")
 
 
-def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery_search=False):
+def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery_search=False,
+                 authenticated_related=None):
     title, image, affiliate = _single_verified_offer(catalog, site_key=route["site_key"],
                                                      product_key=sku, verified_site_route=route)
     if not all(marker in title.casefold() for marker in profile.get("catalog_identity", ())):
@@ -456,7 +469,7 @@ def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery
         return claims, hashlib.sha256(markdown.encode()).hexdigest(), payload_digest(search)
 
     _mark_stage("related_article")
-    related = verified_related_post(policy, profile)
+    related = verified_related_post(policy, profile, authenticated_related)
     _mark_stage("external_research")
     claims, source_hash, search_hash = _research(
         state=state, tenant={"site_key": route["site_key"], "campaign": route["campaign"]},
@@ -567,7 +580,8 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
     _mark_stage("cms_history")
     if (history.get("site_key") != site_key or not isinstance(history.get("keys"), list)
             or not isinstance(history.get("slugs"), list)
-            or not isinstance(history.get("prose"), list) or type(history.get("count")) is not int):
+            or not isinstance(history.get("prose"), list) or type(history.get("count")) is not int
+            or not isinstance(history.get("related_posts", []), list)):
         raise VerificationError("authenticated_cms_history_required")
     if request["articles"] is not None and history["count"] >= request["articles"]:
         return {"site_key": site_key, "status": "NO_NEW_OFFER", "reason": "site_quota_reached"}
@@ -717,6 +731,7 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
                                 == utcnow().date().isoformat())
                     article = verify_offer(policy=policy, profile=profile, route=route, sku=selected,
                                            catalog=catalog, state=state,
+                                           authenticated_related=history.get("related_posts"),
                                            token=os.environ.get("FIRECRAWL_API_KEY", ""),
                                            **({"recovery_search": True} if recovery else {}))
                     if len(prose_hashes(article["html_content"]) & prior_prose) >= 2:
