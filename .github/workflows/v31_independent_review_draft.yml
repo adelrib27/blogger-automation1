@@ -31,7 +31,7 @@ jobs:
     if: github.repository == 'adelrib27/blogger-automation1' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: v31-editorial-safe
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       history: ${{ steps.read.outputs.history }}
     steps:
