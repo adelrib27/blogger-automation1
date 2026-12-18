@@ -412,9 +412,9 @@ class WordPressUniversalDraftTests(unittest.TestCase):
            with patch.object(m,"generate_original_paragraphs",
                              side_effect=[m.AutoDraftError("ai_json_invalid"),
                                           paras()]) as model:
-           with Catalog(self.dbpath) as cat:
-                        result=m.run(site_key=KEY,execute_draft=True,
-                                                 wp_client=wp,catalog=cat)
+               with Catalog(self.dbpath) as cat:
+                            result=m.run(site_key=KEY,execute_draft=True,
+                                  wp_client=wp,catalog=cat)
           self.assertEqual(result["status"],"DRAFT_CREATED")
            self.assertEqual(model.call_count,2)
            self.assertEqual(len(wp.writes),1)
