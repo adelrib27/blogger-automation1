@@ -97,6 +97,22 @@ class IndependentFactTests(unittest.TestCase):
                 with self.assertRaisesRegex(VerificationError, "related_public_article_unverified"):
                     verified_related_post({"home": home}, profile)
 
+    def test_authenticated_related_proof_requires_exact_published_post(self):
+        home = "https://casa.example/"
+        url = home + "vasos/"
+        profile = {"related": [url, "Vasos para sala"], "related_wordpress_id": 305, "cluster": "vasos"}
+        exact = [{"id": 305, "status": "publish", "link": url, "title": "Vasos para sala"}]
+        with patch("affiliate_hub_v31.autonomous_review._read",
+                   side_effect=AssertionError("public read must not run")):
+            self.assertEqual(
+                verified_related_post({"home": home}, profile, exact)["url"], url)
+            for changes in ({"status": "draft"}, {"link": home + "outro/"},
+                            {"title": "Outro título"}):
+                with self.subTest(changes=changes), self.assertRaisesRegex(
+                        VerificationError, "related_public_article_unverified"):
+                    verified_related_post({"home": home}, profile,
+                                          [{**exact[0], **changes}])
+
     def test_hidden_text_is_excluded_from_public_article_checks(self):
         raw = b"<main>Visible <p hidden>Override</p><script>False</script>Text</main>"
         self.assertEqual(extract_text(raw), "visible text")
