@@ -83,6 +83,30 @@ def read_draft_history(site_key):
     return read_draft_history_with_retry(site_key)
 
 
+def _configured_related_wordpress_ids(site_key):
+    """IDs de artigos relacionados configurados para o site (offers,
+    structured_template, model_profiles) em autonomous_review_sources.json."""
+    from pathlib import Path
+    try:
+        registry = json.loads(Path(__file__).with_name(
+            "autonomous_review_sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    found = set()
+    def walk(node):
+        if isinstance(node, dict):
+            value = node.get("related_wordpress_id")
+            if type(value) is int and value >= 1:
+                found.add(value)
+            for item in node.values():
+                walk(item)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+    walk(registry.get(site_key, {}))
+    return found
+
+
 def _read_draft_history_once(site_key):
     from .autonomous_review import prose_hashes
 
@@ -90,6 +114,7 @@ def _read_draft_history_once(site_key):
     if not route or route.get("publish_enabled") is not False:
         raise ReviewedDraftError("reviewed_draft_route_invalid")
     category_counts = {}
+    related_posts = []
     if route["platform"] == "blogger":
         service = blogger._get_blogger_service()
         blog_id = route["identifier"]
@@ -105,6 +130,18 @@ def _read_draft_history_once(site_key):
         if not wordpress._verify_blog_url(client.site_settings().get("url", ""), url):
             raise ReviewedDraftError("reviewed_wordpress_site_mismatch")
         history = client.list_posts(include_unpublished=True)
+        # Prova autenticada dos artigos relacionados configurados: o
+        # verifier nao tem credenciais e o host bloqueia leitura publica
+        # do runner (WAF); id/status/link/titulo exatos viajam no historico.
+        related_ids = _configured_related_wordpress_ids(site_key)
+        for post in history:
+            if post.get("id") in related_ids:
+                title = post.get("title") if isinstance(post.get("title"), dict) else {}
+                related_posts.append({
+                    "id": post["id"], "status": post.get("status"),
+                    "link": post.get("link"),
+                    "title": title.get("rendered") or title.get("raw") or "",
+                })
         own, _, count, _ = wordpress._check_history(history, site_key=site_key, limit=0)
         prefix = wordpress._slug_prefix(site_key)
         slugs = sorted(own | {
@@ -127,7 +164,8 @@ def _read_draft_history_once(site_key):
              for mark in prose_hashes(body)}
     return {"site_key": site_key, "keys": sorted(hashlib.sha256(key.encode()).hexdigest() for key in keys),
             "slugs": sorted(hashlib.sha256(slug.encode()).hexdigest() for slug in slugs),
-            "prose": sorted(prose), "count": count, "category_counts": category_counts}
+            "prose": sorted(prose), "count": count, "category_counts": category_counts,
+            "related_posts": related_posts}
 
 
 def _blogger_draft(*, route, review, marker, content, authorize, service):
