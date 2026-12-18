@@ -409,7 +409,7 @@ def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery
         if "gtin" in profile:
             gtin = profile["gtin"]
             hosts = set(policy.get("trusted_structured_hosts", ()))
-          query = f"site:{next(iter(hosts))} {gtin}" if len(hosts) == 1 else gtin
+            query = f"site:{next(iter(hosts))} {gtin}" if len(hosts) == 1 else gtin
             search = paid("SEARCH", lambda: firecrawl("search", token, {
                 "query": query, "limit": 6, "sources": [{"type": "web"}], "country": "BR",
             }))
