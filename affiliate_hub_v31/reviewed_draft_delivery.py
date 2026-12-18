@@ -52,14 +52,14 @@ def history_error_code(exc) -> str:
 
 def history_error_is_transient(exc) -> bool:
     code = history_error_code(exc)
-    if code in _HISTORY_TRANSIENT_CODES:
+    if code in _HISTORY_TRANSIENT_CODES or code.startswith("wordpress_http_URLError_"):
         return True
     prefix = "wordpress_http_"
     return code.startswith(prefix) and code[len(prefix):].isdigit() \
         and 500 <= int(code[len(prefix):]) <= 599
 
 
-def read_draft_history_with_retry(site_key, *, attempts=3, sleep=time.sleep,
+def read_draft_history_with_retry(site_key, *, attempts=5, sleep=time.sleep,
                                   reader=None):
     """Read authenticated CMS history, retrying only transient failures."""
     if type(attempts) is not int or not 1 <= attempts <= 5:
