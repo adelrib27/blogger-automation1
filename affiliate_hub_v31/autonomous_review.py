@@ -340,19 +340,25 @@ def verified_related_post(policy, profile, authenticated_related=None):
 
 def discovered_manufacturer_facts(profile, token, paid):
     sources = profile["manufacturer_pages"]
+    reasons = []
+    hosts = {source["host"] for source in sources}
     search = paid("SEARCH", lambda: firecrawl("search", token, {
-        "query": profile["query"], "limit": 6, "sources": [{"type": "web"}], "country": "BR",
+        "query": (f"site:{next(iter(hosts))} {profile['query']}"
+            if len(hosts) == 1 else profile["query"]), "limit": 6, "sources": [{"type": "web"}], "country": "BR",
     }))
     hits = search.get("web", [])
     if not isinstance(hits, list):
-        raise VerificationError("trusted_manufacturer_source_unavailable")
+        raise VerificationError("trusted_manufacturer_source_unavailable:hits_not_list")
     urls = [hit["url"] for hit in hits
             if isinstance(hit, dict) and isinstance(hit.get("url"), str)]
     urls.extend(source["canonical_url"] for source in sources if source.get("canonical_url"))
+    if not urls:
+        reasons.append("no_candidate_url")
     for url in dict.fromkeys(urls):
         try:
-            parsed = _url(url, {source["host"] for source in sources})
+            parsed = _url(url, hosts)
         except ValueError:
+            reasons.append("url_not_trusted")
             continue
         if parsed.query or not any(
             parsed.hostname == source["host"] and
@@ -360,24 +366,30 @@ def discovered_manufacturer_facts(profile, token, paid):
             has_phrase(parsed.path, source["path_model"])
             for source in sources
         ):
+            reasons.append("url_filter_mismatch")
             continue
         found = paid("HTTP", lambda: scrape_source(url, token))
         metadata = found.get("metadata")
         markdown = found.get("markdown")
         if not isinstance(metadata, dict) or not isinstance(markdown, str):
+            reasons.append("metadata_missing")
             continue
-        if (metadata.get("url") or metadata.get("sourceURL")) != url:
+        if (metadata.get("url") or metadata.get("sourceURL") or "").rstrip("/") != url.rstrip("/"):
+            reasons.append("metadata_url_mismatch")
             continue
         headline = str(metadata.get("title") or "")
         if not has_phrase(headline, profile["manufacturer_title_identity"]):
+            reasons.append("title_identity_mismatch")
             continue
         try:
             claims = checked_claims(profile, markdown)
-        except VerificationError:
+        except VerificationError as error:
+            reasons.append(str(error))
             continue
         profile["source_url"] = url
         return claims, hashlib.sha256(markdown.encode()).hexdigest(), payload_digest(search)
-    raise VerificationError("trusted_manufacturer_source_unavailable")
+    raise VerificationError(
+        "trusted_manufacturer_source_unavailable:" + ",".join(reasons or ["unknown"]))
 
 
 def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery_search=False,
@@ -768,7 +780,8 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
                                     "article_prose_reused",
                                     "trusted_manufacturer_source_unavailable",
                                     "related_public_article_unverified"} \
-                            and not code.startswith("external_fact_missing_"):
+                            and not code.startswith(("external_fact_missing_",
+                "trusted_manufacturer_source_unavailable:")):
                         raise
                     rejected.append(code)
                     if research_cap is not None and len(rejected) >= research_cap:
