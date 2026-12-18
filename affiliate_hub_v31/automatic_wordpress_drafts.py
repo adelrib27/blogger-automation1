@@ -29,7 +29,7 @@ from pathlib import Path
 from .article_commerce import (
     CommerceArticleError,product_offer_html,related_articles_html
 )
-from .automatic_blogger_drafts import generate_original_paragraphs, editorial_headings
+from .automatic_blogger_drafts import AutoDraftError, generate_original_paragraphs, editorial_headings
 from .catalog import Catalog
 from .r2_state import R2State,verify_database
 from .routing import sites
@@ -568,9 +568,10 @@ def run(*,site_key:str,preview_topic:str|None=None,
                 content=compose_article(plan,paragraphs,
                     site_url=route["identifier"])
                 break
-            except WordPressAutoDraftError as error:
+            except (WordPressAutoDraftError,AutoDraftError) as error:
                 if (writer is not None or attempt==2 or
-                        not str(error).startswith("wordpress_editorial_")):
+                            not (str(error).startswith("wordpress_editorial_") or
+                                 str(error).startswith("ai_"))):
                     raise
         if content is None:
             raise WordPressAutoDraftError("wordpress_editorial_generation_blocked")
@@ -646,7 +647,7 @@ def main()->int:
     except Exception as error:
         # Diagnóstico sem revelar body, URL de produto, token ou credenciais.
         # Erros próprios do writer são somente códigos estáticos controlados.
-        code=str(error) if isinstance(error,WordPressAutoDraftError) else ""
+        code=str(error) if isinstance(error,(WordPressAutoDraftError,AutoDraftError)) else ""
         if not re.fullmatch(r"[a-z0-9_]{3,100}",code):
             code=type(error).__name__
         print("V31_C60_WORDPRESS_SAFE_FAILED_"+code)

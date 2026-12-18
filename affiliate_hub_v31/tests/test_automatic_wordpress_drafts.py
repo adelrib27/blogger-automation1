@@ -407,7 +407,20 @@ class WordPressUniversalDraftTests(unittest.TestCase):
         self.assertEqual(model.call_count,3)
         self.assertEqual(wp.writes,[])
 
-    def test_rest_client_posts_only_draft(self):
+    def test_ai_generation_error_retries_before_first_post(self):
+           wp=FakeWP()
+           with patch.object(m,"generate_original_paragraphs",
+                             side_effect=[m.AutoDraftError("ai_json_invalid"),
+                                          paras()]) as model:
+               with Catalog(self.dbpath) as cat:
+                            result=m.run(site_key=KEY,execute_draft=True,
+                                  wp_client=wp,catalog=cat)
+           self.assertEqual(result["status"],"DRAFT_CREATED")
+           self.assertEqual(model.call_count,2)
+           self.assertEqual(len(wp.writes),1)
+           self.assertEqual(wp.writes[0]["status"],"draft")
+           
+def test_rest_client_posts_only_draft(self):
         client=m.WordPressRestClient(base_url=HOME,
             username="editor",application_password="fake-test-secret")
         calls=[]
