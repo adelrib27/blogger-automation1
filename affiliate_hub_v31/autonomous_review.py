@@ -433,13 +433,34 @@ def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery
                 if urlsplit(url).hostname not in hosts:
                     continue
                 try:
-                    raw = paid("HTTP", lambda: _read(url, hosts=hosts, mime={"text/html"}))
+                    found = paid("HTTP", lambda: firecrawl("scrape", token, {
+                        "url": url, "formats": ["rawHtml"], "maxAge": 0,
+                    }))
+                    metadata = found.get("metadata")
+                    raw_html = found.get("rawHtml")
+                    if not isinstance(metadata, dict) or not isinstance(raw_html, str) or not raw_html:
+                        continue
+                    resolved = urlsplit(metadata.get("url") or metadata.get("sourceURL") or "")
+                    if resolved.hostname not in hosts:
+                        continue
+                    raw = raw_html.encode("utf-8")
                     facts = gtin_facts(raw, gtin)
                 except OSError:
                     continue
                 except ValueError as error:
-                    if str(error) not in ("trusted_source_gtin_mismatch",
-                                           "structured_facts_insufficient_or_conflicting"):
+                    code = str(error)
+                    # Fonte estruturada indisponivel neste hit (WAF/HTTP da
+                    # busca, resposta nao verificada) rejeita o candidato via
+                    # trusted_structured_source_unavailable, sem matar a fila.
+                    # 429 (circuit-breaker) e orcamento continuam fatais.
+                    if code not in ("trusted_source_gtin_mismatch",
+                                    "structured_facts_insufficient_or_conflicting",
+                                    "unexpected_media_type",
+                                    "network_body_out_of_range",
+                                    "research_connection_failed",
+                                    "firecrawl_unverified_response") \
+                            and not (code.startswith("research_http_")
+                                     and code != "research_http_429"):
                         raise
                     continue
                 profile["source_url"] = url
