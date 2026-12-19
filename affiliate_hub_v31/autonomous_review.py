@@ -392,6 +392,75 @@ def discovered_manufacturer_facts(profile, token, paid):
         "trusted_manufacturer_source_unavailable:" + ",".join(reasons or ["unknown"]))
 
 
+def discovered_structured_facts(profile, policy, token, paid):
+    """GTIN + host confiavel, com submotivo sanitizado por candidato.
+
+    Espelha discovered_manufacturer_facts: nenhum URL/GTIN/titulo entra no
+    codigo de erro, so razoes de um conjunto fechado, para o log do run
+    distinguir "busca sem hit no host" de "hit raspado mas GTIN/fatos
+    nao conferem" sem enfraquecer nenhum gate.
+    """
+    gtin = profile["gtin"]
+    hosts = set(policy.get("trusted_structured_hosts", ()))
+    query = f"site:{next(iter(hosts))} {gtin}" if len(hosts) == 1 else gtin
+    search = paid("SEARCH", lambda: firecrawl("search", token, {
+        "query": query, "limit": 6, "sources": [{"type": "web"}], "country": "BR",
+    }))
+    hits = search.get("web", [])
+    if not isinstance(hits, list):
+        raise VerificationError("trusted_structured_source_unavailable:hits_not_list")
+    reasons = []
+    if not hits:
+        reasons.append("no_search_hits")
+    for hit in hits:
+        if not isinstance(hit, dict) or not isinstance(hit.get("url"), str):
+            reasons.append("hit_without_url")
+            continue
+        url = hit["url"]
+        if urlsplit(url).hostname not in hosts:
+            reasons.append("hit_outside_trusted_host")
+            continue
+        try:
+            found = paid("HTTP", lambda: firecrawl("scrape", token, {
+                "url": url, "formats": ["rawHtml"], "maxAge": 0,
+            }))
+            metadata = found.get("metadata")
+            raw_html = found.get("rawHtml")
+            if not isinstance(metadata, dict) or not isinstance(raw_html, str) or not raw_html:
+                reasons.append("scrape_metadata_missing")
+                continue
+            resolved = urlsplit(metadata.get("url") or metadata.get("sourceURL") or "")
+            if resolved.hostname not in hosts:
+                reasons.append("scrape_redirect_untrusted")
+                continue
+            raw = raw_html.encode("utf-8")
+            facts = gtin_facts(raw, gtin)
+        except OSError:
+            reasons.append("research_connection_failed")
+            continue
+        except ValueError as error:
+            code = str(error)
+            # Fonte estruturada indisponivel neste hit (WAF/HTTP da
+            # busca, resposta nao verificada) rejeita o candidato via
+            # trusted_structured_source_unavailable, sem matar a fila.
+            # 429 (circuit-breaker) e orcamento continuam fatais.
+            if code not in ("trusted_source_gtin_mismatch",
+                            "structured_facts_insufficient_or_conflicting",
+                            "unexpected_media_type",
+                            "network_body_out_of_range",
+                            "research_connection_failed",
+                            "firecrawl_unverified_response") \
+                    and not (code.startswith("research_http_")
+                             and code != "research_http_429"):
+                raise
+            reasons.append(code)
+            continue
+        profile["source_url"] = url
+        return facts, hashlib.sha256(raw).hexdigest(), payload_digest(search)
+    raise VerificationError(
+        "trusted_structured_source_unavailable:" + ",".join(reasons or ["unknown"]))
+
+
 def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery_search=False,
                  authenticated_related=None):
     title, image, affiliate = _single_verified_offer(catalog, site_key=route["site_key"],
@@ -432,52 +501,7 @@ def verify_offer(*, policy, profile, route, sku, catalog, state, token, recovery
                         payload_digest(search))
             raise VerificationError("trusted_manufacturer_source_unavailable")
         if "gtin" in profile:
-            gtin = profile["gtin"]
-            hosts = set(policy.get("trusted_structured_hosts", ()))
-            query = f"site:{next(iter(hosts))} {gtin}" if len(hosts) == 1 else gtin
-            search = paid("SEARCH", lambda: firecrawl("search", token, {
-                "query": query, "limit": 6, "sources": [{"type": "web"}], "country": "BR",
-            }))
-            for hit in search.get("web", []):
-                if not isinstance(hit, dict) or not isinstance(hit.get("url"), str):
-                    continue
-                url = hit["url"]
-                if urlsplit(url).hostname not in hosts:
-                    continue
-                try:
-                    found = paid("HTTP", lambda: firecrawl("scrape", token, {
-                        "url": url, "formats": ["rawHtml"], "maxAge": 0,
-                    }))
-                    metadata = found.get("metadata")
-                    raw_html = found.get("rawHtml")
-                    if not isinstance(metadata, dict) or not isinstance(raw_html, str) or not raw_html:
-                        continue
-                    resolved = urlsplit(metadata.get("url") or metadata.get("sourceURL") or "")
-                    if resolved.hostname not in hosts:
-                        continue
-                    raw = raw_html.encode("utf-8")
-                    facts = gtin_facts(raw, gtin)
-                except OSError:
-                    continue
-                except ValueError as error:
-                    code = str(error)
-                    # Fonte estruturada indisponivel neste hit (WAF/HTTP da
-                    # busca, resposta nao verificada) rejeita o candidato via
-                    # trusted_structured_source_unavailable, sem matar a fila.
-                    # 429 (circuit-breaker) e orcamento continuam fatais.
-                    if code not in ("trusted_source_gtin_mismatch",
-                                    "structured_facts_insufficient_or_conflicting",
-                                    "unexpected_media_type",
-                                    "network_body_out_of_range",
-                                    "research_connection_failed",
-                                    "firecrawl_unverified_response") \
-                            and not (code.startswith("research_http_")
-                                     and code != "research_http_429"):
-                        raise
-                    continue
-                profile["source_url"] = url
-                return facts, hashlib.sha256(raw).hexdigest(), payload_digest(search)
-            raise VerificationError("trusted_structured_source_unavailable")
+            return discovered_structured_facts(profile, policy, token, paid)
         source = paid("HTTP", lambda: scrape_source(profile["source_url"], token))
         expected = urlsplit(profile["source_url"])
         meta = source.get("metadata", {})
@@ -781,7 +805,8 @@ def run(*, site_key, history, digest=None, pilot=False, pilot_sku=None, probe=Fa
                                     "trusted_manufacturer_source_unavailable",
                                     "related_public_article_unverified"} \
                             and not code.startswith(("external_fact_missing_",
-                "trusted_manufacturer_source_unavailable:")):
+                "trusted_manufacturer_source_unavailable:",
+                "trusted_structured_source_unavailable:")):
                         raise
                     rejected.append(code)
                     if research_cap is not None and len(rejected) >= research_cap:
