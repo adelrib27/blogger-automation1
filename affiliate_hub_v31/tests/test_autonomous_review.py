@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import patch
 
 from affiliate_hub_v31.autonomous_review import (
-    VerificationError, checked_claims, discovered_manufacturer_facts, extract_text, prose_hashes, verified_related_post, verify_affiliate_target,
+    VerificationError, checked_claims, discovered_manufacturer_facts, discovered_structured_facts,
+    extract_text, prose_hashes, verified_related_post, verify_affiliate_target,
 )
 from affiliate_hub_v31.independent_review import IndependentReviewError
 from affiliate_hub_v31.structured_review_source import catalog_gtin, gtin_facts
@@ -92,6 +93,38 @@ class IndependentFactTests(unittest.TestCase):
                     self.assertEqual(len(facts), 2)
                 self.assertEqual(search.call_args.args[2]["query"],
                                  "site:maker.example Marca Exemplar AB123")
+
+    def test_structured_discovery_reports_sanitized_subreasons(self):
+        profile = {"gtin": "4006381333931"}
+        policy = {"trusted_structured_hosts": ["loja.example"]}
+        paid = lambda kind, fetch: fetch()
+        cases = [
+            ({"web": []}, "no_search_hits"),
+            ({"web": [{"url": "https://outra.example/produto"}]},
+             "hit_outside_trusted_host"),
+        ]
+        for search, reason in cases:
+            with self.subTest(reason=reason), patch(
+                    "affiliate_hub_v31.autonomous_review.firecrawl",
+                    return_value=search) as firecrawl:
+                with self.assertRaisesRegex(
+                        VerificationError,
+                        f"trusted_structured_source_unavailable:{reason}$"):
+                    discovered_structured_facts(profile, policy, "fixture", paid)
+                self.assertEqual(firecrawl.call_args.args[2]["query"],
+                                 "site:loja.example 4006381333931")
+        search = {"web": [{"url": "https://loja.example/produto"}]}
+        scrape = {"metadata": {"url": "https://loja.example/produto"},
+                  "rawHtml": '<script type="application/ld+json">'
+                             '{"gtin13":"7006381333931","material":"vidro"}'
+                             "</script>"}
+        with patch("affiliate_hub_v31.autonomous_review.firecrawl",
+                   side_effect=[search, scrape]):
+            with self.assertRaisesRegex(
+                    VerificationError,
+                    "trusted_structured_source_unavailable:"
+                    "trusted_source_gtin_mismatch$"):
+                discovered_structured_facts(profile, policy, "fixture", paid)
 
     def test_configured_wordpress_reference_requires_exact_published_post(self):
         home = "https://casa.example/"
