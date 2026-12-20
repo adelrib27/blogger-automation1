@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from affiliate_hub_v31.audit_draft_pilots import (
     MAX_USED_JOBS_PER_SITE, DraftPilotAuditError, _blogger_outcome,
-    audit,
+    _failure_code, audit,
 )
 from affiliate_hub_v31 import automatic_wordpress_drafts as wordpress
 from affiliate_hub_v31.routing import sites
@@ -228,6 +228,27 @@ class V31DraftPilotAuditTests(unittest.TestCase):
         self.assertEqual(report["reports"][0]["outcomes"],
                          {"USED_WITHOUT_CMS_MATCH":1})
         self.assertFalse(service.posts.return_value.insert.called)
+
+
+class FailureCodeTest(unittest.TestCase):
+    def test_own_sanitized_code_is_exposed(self):
+        self.assertEqual(_failure_code(DraftPilotAuditError("cms_history_untrusted")),
+                         "cms_history_untrusted")
+
+    def test_unsanitized_own_code_is_hidden(self):
+        self.assertEqual(_failure_code(DraftPilotAuditError("host secreto!")),
+                         "audit_error_unsanitized")
+
+    def test_unexpected_exception_exposes_only_type_and_http_status(self):
+        class HTTPError(Exception):
+            status = 503
+        code = _failure_code(HTTPError("body com token e hostname"))
+        self.assertEqual(code, "unexpected_httperror_http_503")
+        self.assertNotIn("token", code)
+
+    def test_unexpected_exception_without_status(self):
+        self.assertEqual(_failure_code(TimeoutError("detalhe externo")),
+                         "unexpected_timeouterror")
 
 
 if __name__ == "__main__":
