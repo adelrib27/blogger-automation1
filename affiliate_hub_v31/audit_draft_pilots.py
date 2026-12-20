@@ -244,12 +244,35 @@ def audit(*, query=None, requests=None, routes=None,
     }
 
 
+_SAFE_CODE = re.compile(r"[a-z][a-z0-9_]{2,63}")
+
+
+def _failure_code(exc: Exception) -> str:
+    """Sub-motivo sanitizado p/ diagnóstico; nunca mensagem/body/host/token.
+
+    DraftPilotAuditError já nasce sanitizado (código snake_case interno).
+    Qualquer outra exceção vira só o tipo (+ status HTTP numérico, se houver),
+    o bastante para distinguir D1 x CMS GET x rede sem vazar detalhe externo.
+    """
+    if isinstance(exc, DraftPilotAuditError):
+        code = str(exc)
+        return code if _SAFE_CODE.fullmatch(code) else "audit_error_unsanitized"
+    name = re.sub(r"[^a-z0-9]+", "_", type(exc).__name__.lower()).strip("_")
+    code = "unexpected_" + (name or "exception")
+    status = getattr(exc, "status", None)
+    if not isinstance(status, int) or isinstance(status, bool):
+        status = getattr(exc, "status_code", None)
+    if isinstance(status, int) and not isinstance(status, bool) and 100 <= status <= 599:
+        code += "_http_" + str(status)
+    return code
+
+
 def main() -> int:
     try:
         result = audit()
-    except Exception:
+    except Exception as exc:
         # Nunca revelar body CMS, hostname, token, consulta SQL ou HTML.
-        print("V31_DRAFT_AUDIT_FAILED_CLOSED")
+        print("V31_DRAFT_AUDIT_FAILED_CLOSED:" + _failure_code(exc))
         return 2
     print("V31_DRAFT_AUDIT=" + json.dumps(
         result, ensure_ascii=False, sort_keys=True))
