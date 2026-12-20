@@ -126,6 +126,55 @@ class IndependentFactTests(unittest.TestCase):
                     "trusted_source_gtin_mismatch$"):
                 discovered_structured_facts(profile, policy, "fixture", paid)
 
+    def test_structured_discovery_stops_after_provider_5xx_and_caps_scrapes(self):
+        profile = {"gtin": "4006381333931"}
+        policy = {"trusted_structured_hosts": ["loja.example"]}
+        paid = lambda kind, fetch: fetch()
+        hits = {"web": [{"url": f"https://loja.example/produto-{index}"}
+                        for index in range(4)]}
+        # Provedor 5xx: um unico scrape pago, sem queimar o orcamento do dia
+        # raspando os demais hits do mesmo candidato.
+        with patch("affiliate_hub_v31.autonomous_review.firecrawl",
+                   side_effect=[hits, VerificationError("research_http_500")]) as firecrawl:
+            with self.assertRaisesRegex(
+                    VerificationError,
+                    "trusted_structured_source_unavailable:research_http_500$"):
+                discovered_structured_facts(profile, policy, "fixture", paid)
+            self.assertEqual(firecrawl.call_count, 2)
+        # Teto por candidato: no maximo 2 scrapes pagos mesmo com 4 hits.
+        scrape = {"metadata": {"url": "https://loja.example/produto"},
+                  "rawHtml": '<script type="application/ld+json">'
+                             '{"gtin13":"7006381333931","material":"vidro"}'
+                             "</script>"}
+        with patch("affiliate_hub_v31.autonomous_review.firecrawl",
+                   side_effect=[hits, scrape, scrape]) as firecrawl:
+            with self.assertRaisesRegex(
+                    VerificationError,
+                    "trusted_structured_source_unavailable:"
+                    "trusted_source_gtin_mismatch,trusted_source_gtin_mismatch,"
+                    "scrape_cap_reached$"):
+                discovered_structured_facts(profile, policy, "fixture", paid)
+            self.assertEqual(firecrawl.call_count, 3)
+
+    def test_manufacturer_discovery_stops_after_provider_5xx(self):
+        profile = {**self.profile, "query": "Marca Exemplar AB123",
+                   "manufacturer_pages": [{"host": "maker.example",
+                                           "path_prefix": "/catalog/",
+                                           "path_model": "ab123"}],
+                   "manufacturer_title_identity": "modelo ab123"}
+        search = {"web": [{"url": "https://maker.example/catalog/model-ab123/"},
+                          {"url": "https://maker.example/catalog/model-ab123-extra/"}]}
+        with patch("affiliate_hub_v31.autonomous_review.firecrawl",
+                   return_value=search), patch(
+                "affiliate_hub_v31.autonomous_review.scrape_source",
+                side_effect=VerificationError("research_http_500")) as scrape:
+            with self.assertRaisesRegex(
+                    VerificationError,
+                    "trusted_manufacturer_source_unavailable:research_http_500$"):
+                discovered_manufacturer_facts(
+                    profile, "fixture", lambda kind, fetch: fetch())
+            scrape.assert_called_once()
+
     def test_configured_wordpress_reference_requires_exact_published_post(self):
         home = "https://casa.example/"
         url = home + "vasos/"

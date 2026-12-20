@@ -42,6 +42,11 @@ from .universal_evidence_ready import _fingerprint
 from .wordpress_category_routing import ExcludedCategoryProduct, category_for_product, category_map
 
 ANGLE = "guia de decisão com fatos verificados v1"
+# Teto de scrapes pagos por candidato: o orcamento diario de HTTP e pequeno
+# (3/dia/site) e um candidato com varios hits nao pode consumir o dia todo,
+# deixando os demais candidatos sem chance. Erro 5xx do provedor de pesquisa
+# aborta o candidato na hora: repetir hit a hit so queima orcamento.
+MAX_PAID_SCRAPES_PER_CANDIDATE = 2
 SHOPEE = {"shopee.com.br", "www.shopee.com.br", "s.shopee.com.br"}
 
 
@@ -354,6 +359,7 @@ def discovered_manufacturer_facts(profile, token, paid):
     urls.extend(source["canonical_url"] for source in sources if source.get("canonical_url"))
     if not urls:
         reasons.append("no_candidate_url")
+    scrapes = 0
     for url in dict.fromkeys(urls):
         try:
             parsed = _url(url, hosts)
@@ -368,7 +374,20 @@ def discovered_manufacturer_facts(profile, token, paid):
         ):
             reasons.append("url_filter_mismatch")
             continue
-        found = paid("HTTP", lambda: scrape_source(url, token))
+        if scrapes >= MAX_PAID_SCRAPES_PER_CANDIDATE:
+            reasons.append("scrape_cap_reached")
+            break
+        scrapes += 1
+        try:
+            found = paid("HTTP", lambda: scrape_source(url, token))
+        except VerificationError as error:
+            code = str(error)
+            if not (code.startswith("research_http_") and code != "research_http_429"):
+                raise
+            reasons.append(code)
+            if code.startswith("research_http_5"):
+                break
+            continue
         metadata = found.get("metadata")
         markdown = found.get("markdown")
         if not isinstance(metadata, dict) or not isinstance(markdown, str):
@@ -412,6 +431,7 @@ def discovered_structured_facts(profile, policy, token, paid):
     reasons = []
     if not hits:
         reasons.append("no_search_hits")
+    scrapes = 0
     for hit in hits:
         if not isinstance(hit, dict) or not isinstance(hit.get("url"), str):
             reasons.append("hit_without_url")
@@ -420,6 +440,10 @@ def discovered_structured_facts(profile, policy, token, paid):
         if urlsplit(url).hostname not in hosts:
             reasons.append("hit_outside_trusted_host")
             continue
+        if scrapes >= MAX_PAID_SCRAPES_PER_CANDIDATE:
+            reasons.append("scrape_cap_reached")
+            break
+        scrapes += 1
         try:
             found = paid("HTTP", lambda: firecrawl("scrape", token, {
                 "url": url, "formats": ["rawHtml"], "maxAge": 0,
@@ -454,6 +478,10 @@ def discovered_structured_facts(profile, policy, token, paid):
                              and code != "research_http_429"):
                 raise
             reasons.append(code)
+            if code.startswith("research_http_5"):
+                # Provedor de pesquisa fora do ar: nao queimar o resto do
+                # orcamento diario raspando os proximos hits do candidato.
+                break
             continue
         profile["source_url"] = url
         return facts, hashlib.sha256(raw).hexdigest(), payload_digest(search)
