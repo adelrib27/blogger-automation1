@@ -614,6 +614,19 @@ def run(*,site_key:str,preview_topic:str|None=None,
             return handle(cat)
 
 
+
+def _failure_code(error:Exception)->str:
+    # Diagnóstico sem revelar body, URL de produto, token ou credenciais.
+    # Erros próprios do writer são somente códigos estáticos controlados;
+    # códigos HTTP de rede incluem a classe da exceção (ex.:
+    # wordpress_http_URLError_timeout, wordpress_http_TimeoutError), por
+    # isso maiúsculas são aceitas. Espaços, pontuação e URLs continuam
+    # recusados (fail-closed para o nome da classe).
+    code=str(error) if isinstance(error,(WordPressAutoDraftError,AutoDraftError)) else ""
+    if re.fullmatch(r"[A-Za-z0-9_]{3,100}",code):
+        return code
+    return type(error).__name__
+
 def main()->int:
     parser=argparse.ArgumentParser(
         description="V31 WordPress UNIVERSAL: preview ou rascunho, NUNCA LIVE")
@@ -645,12 +658,7 @@ def main()->int:
         print(json.dumps(result,sort_keys=True,ensure_ascii=False))
         return 0
     except Exception as error:
-        # Diagnóstico sem revelar body, URL de produto, token ou credenciais.
-        # Erros próprios do writer são somente códigos estáticos controlados.
-        code=str(error) if isinstance(error,(WordPressAutoDraftError,AutoDraftError)) else ""
-        if not re.fullmatch(r"[a-z0-9_]{3,100}",code):
-            code=type(error).__name__
-        print("V31_C60_WORDPRESS_SAFE_FAILED_"+code)
+        print("V31_C60_WORDPRESS_SAFE_FAILED_"+_failure_code(error))
         return 3
 
 
