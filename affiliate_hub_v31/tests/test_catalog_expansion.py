@@ -9,7 +9,9 @@ from affiliate_hub_v31.catalog_expansion import (
     CatalogExpansionError, _failure_code, expand, fingerprint_original,
     install_original_keys,
 )
-from affiliate_hub_v31.r2_state import StorageError
+from affiliate_hub_v31.r2_state import (
+    MAX_STATE_BYTES, StorageError, verify_database,
+)
 from affiliate_hub_v31.source_category_index import browse_source,source_inventory
 from affiliate_hub_v31.title_index import rebuild_index,has_index
 
@@ -189,6 +191,23 @@ class FailureCodeTests(unittest.TestCase):
     def test_external_exception_without_status(self):
         self.assertEqual(_failure_code(TimeoutError("detalhe externo")),
                          "unexpected_timeouterror")
+
+
+class VerifyDatabaseCodeTests(unittest.TestCase):
+    def test_missing_state_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(StorageError) as ctx:
+                verify_database(Path(td)/"ausente.sqlite3")
+            self.assertEqual(str(ctx.exception),"local_state_missing")
+
+    def test_too_large_state_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            big=Path(td)/"grande.sqlite3"
+            with big.open("wb") as f:
+                f.truncate(MAX_STATE_BYTES+1)
+            with self.assertRaises(StorageError) as ctx:
+                verify_database(big)
+            self.assertEqual(str(ctx.exception),"local_state_too_large")
 
 
 if __name__=="__main__":

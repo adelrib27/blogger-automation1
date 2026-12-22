@@ -37,8 +37,10 @@ def sha256_file(path: Path) -> str:
 
 
 def verify_database(path: Path):
-    if not path.is_file() or path.stat().st_size > MAX_STATE_BYTES:
-        raise StorageError("invalid_local_state")
+    if not path.is_file():
+        raise StorageError("local_state_missing")
+    if path.stat().st_size > MAX_STATE_BYTES:
+        raise StorageError("local_state_too_large")
     try:
         uri = path.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as db:
