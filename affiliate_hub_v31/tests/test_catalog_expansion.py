@@ -6,7 +6,8 @@ from pathlib import Path
 
 from affiliate_hub_v31.catalog import Catalog
 from affiliate_hub_v31.catalog_expansion import (
-    expand, fingerprint_original, install_original_keys,
+    CatalogExpansionError, _failure_code, expand, fingerprint_original,
+    install_original_keys,
 )
 from affiliate_hub_v31.source_category_index import browse_source,source_inventory
 from affiliate_hub_v31.title_index import rebuild_index,has_index
@@ -155,6 +156,28 @@ class ExpansionSafeTests(unittest.TestCase):
         self.assertEqual(again["current_catalog"]["products"],5)
         self.assertEqual(sum(x["new_products"] for x in again["feeds"]),0)
         self.assertEqual(self.storage.writes,1)
+
+
+class FailureCodeTests(unittest.TestCase):
+    def test_own_sanitized_code_is_exposed(self):
+        self.assertEqual(_failure_code(CatalogExpansionError("feed_too_large")),
+                         "feed_too_large")
+
+    def test_unsanitized_own_code_is_hidden(self):
+        self.assertEqual(
+            _failure_code(CatalogExpansionError("https://host-secreto/feed")),
+            "catalog_error_unsanitized")
+
+    def test_external_exception_becomes_type_and_http_status_only(self):
+        class FakeHTTPError(Exception):
+            status=503
+        code=_failure_code(FakeHTTPError("body com token e hostname"))
+        self.assertEqual(code,"unexpected_fakehttperror_http_503")
+        self.assertNotIn("token",code)
+
+    def test_external_exception_without_status(self):
+        self.assertEqual(_failure_code(TimeoutError("detalhe externo")),
+                         "unexpected_timeouterror")
 
 
 if __name__=="__main__":
