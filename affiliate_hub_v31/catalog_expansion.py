@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from contextlib import closing
 import tempfile
@@ -269,6 +270,29 @@ def run(*,execute:bool=False)->dict:
         return expand(storage,files,execute=execute)
 
 
+_SAFE_CODE=re.compile(r"[a-z][a-z0-9_]{2,63}")
+
+
+def _failure_code(exc:Exception)->str:
+    """Sub-motivo sanitizado p/ diagnóstico; nunca mensagem/URL/host/token.
+
+    CatalogExpansionError já nasce sanitizado (código snake_case interno).
+    Qualquer outra exceção vira só o tipo (+ status HTTP numérico, se houver),
+    o bastante para distinguir feed x R2 x rede sem vazar detalhe externo.
+    """
+    if isinstance(exc,CatalogExpansionError):
+        code=str(exc)
+        return code if _SAFE_CODE.fullmatch(code) else "catalog_error_unsanitized"
+    name=re.sub(r"[^a-z0-9]+","_",type(exc).__name__.lower()).strip("_")
+    code="unexpected_"+(name or "exception")
+    status=getattr(exc,"status",None)
+    if not isinstance(status,int) or isinstance(status,bool):
+        status=getattr(exc,"status_code",None)
+    if isinstance(status,int) and not isinstance(status,bool) and 100<=status<=599:
+        code+="_http_"+str(status)
+    return code
+
+
 def main()->int:
     p=argparse.ArgumentParser(description="Expandir catálogo Shopee com categorias oficiais")
     p.add_argument("--execute",action="store_true",
@@ -279,8 +303,9 @@ def main()->int:
         print("V31_C17_CATALOG_"+("EXECUTE" if args.execute else "DRY_RUN")+"_PASS")
         print(json.dumps(report,sort_keys=True,ensure_ascii=False))
         return 0
-    except Exception:
-        print("V31_C17_CATALOG_FAILED")
+    except Exception as exc:
+        # Nunca revelar URL de feed, hostname, token ou body externo.
+        print("V31_C17_CATALOG_FAILED:"+_failure_code(exc))
         return 3
 
 
