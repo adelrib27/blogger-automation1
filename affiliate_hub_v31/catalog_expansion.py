@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .catalog import Catalog, classify, fields, ids_from_url, normalized, utc_now
 from .feed_download import check_feed_url, download_feed
-from .r2_state import R2State, verify_database
+from .r2_state import R2State, StorageError, verify_database
 from .source_category_index import import_source_categories, source_inventory
 from .taxonomy import classify_title
 from .title_index import has_index, rebuild_index
@@ -276,13 +276,18 @@ _SAFE_CODE=re.compile(r"[a-z][a-z0-9_]{2,63}")
 def _failure_code(exc:Exception)->str:
     """Sub-motivo sanitizado p/ diagnóstico; nunca mensagem/URL/host/token.
 
-    CatalogExpansionError já nasce sanitizado (código snake_case interno).
+    CatalogExpansionError e StorageError já nascem sanitizados (código
+    snake_case interno; StorageError nunca inclui bucket/ID/chave/resposta).
     Qualquer outra exceção vira só o tipo (+ status HTTP numérico, se houver),
     o bastante para distinguir feed x R2 x rede sem vazar detalhe externo.
     """
     if isinstance(exc,CatalogExpansionError):
         code=str(exc)
         return code if _SAFE_CODE.fullmatch(code) else "catalog_error_unsanitized"
+    if isinstance(exc,StorageError):
+        code=str(exc)
+        return ("storage_"+code if _SAFE_CODE.fullmatch(code)
+                else "storage_error_unsanitized")
     name=re.sub(r"[^a-z0-9]+","_",type(exc).__name__.lower()).strip("_")
     code="unexpected_"+(name or "exception")
     status=getattr(exc,"status",None)

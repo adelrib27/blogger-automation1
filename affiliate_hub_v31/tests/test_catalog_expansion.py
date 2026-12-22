@@ -9,6 +9,7 @@ from affiliate_hub_v31.catalog_expansion import (
     CatalogExpansionError, _failure_code, expand, fingerprint_original,
     install_original_keys,
 )
+from affiliate_hub_v31.r2_state import StorageError
 from affiliate_hub_v31.source_category_index import browse_source,source_inventory
 from affiliate_hub_v31.title_index import rebuild_index,has_index
 
@@ -167,6 +168,16 @@ class FailureCodeTests(unittest.TestCase):
         self.assertEqual(
             _failure_code(CatalogExpansionError("https://host-secreto/feed")),
             "catalog_error_unsanitized")
+
+    def test_storage_sanitized_code_is_exposed_with_prefix(self):
+        self.assertEqual(
+            _failure_code(StorageError("r2_snapshot_upload_failed")),
+            "storage_r2_snapshot_upload_failed")
+
+    def test_unsanitized_storage_code_is_hidden(self):
+        self.assertEqual(
+            _failure_code(StorageError("bucket secreto/chave")),
+            "storage_error_unsanitized")
 
     def test_external_exception_becomes_type_and_http_status_only(self):
         class FakeHTTPError(Exception):
