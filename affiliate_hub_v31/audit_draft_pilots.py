@@ -245,6 +245,7 @@ def audit(*, query=None, requests=None, routes=None,
 
 
 _SAFE_CODE = re.compile(r"[a-z][a-z0-9_]{2,63}")
+_SAFE_INTERNAL_CODE = re.compile(r"[a-z][a-zA-Z0-9_]{2,95}")
 
 
 def _failure_code(exc: Exception) -> str:
@@ -257,6 +258,14 @@ def _failure_code(exc: Exception) -> str:
     if isinstance(exc, DraftPilotAuditError):
         code = str(exc)
         return code if _SAFE_CODE.fullmatch(code) else "audit_error_unsanitized"
+    # WordPressAutoDraftError (e pares internos) já nasce com código sanitizado
+    # como mensagem, às vezes com maiúsculas (wordpress_http_URLError_other).
+    # Sem isto o monitor C136 só expõe unexpected_wordpressautodrafterror
+    # (run 50970720139, 2026-12-22) e esconde a causa. Só token único com
+    # underscore passa: sem espaço/ponto/barra, nada de host/body/token.
+    message = str(exc)
+    if "_" in message and _SAFE_INTERNAL_CODE.fullmatch(message):
+        return message
     name = re.sub(r"[^a-z0-9]+", "_", type(exc).__name__.lower()).strip("_")
     code = "unexpected_" + (name or "exception")
     status = getattr(exc, "status", None)

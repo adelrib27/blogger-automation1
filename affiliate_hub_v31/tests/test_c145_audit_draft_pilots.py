@@ -246,6 +246,27 @@ class FailureCodeTest(unittest.TestCase):
         self.assertEqual(code, "unexpected_httperror_http_503")
         self.assertNotIn("token", code)
 
+    def test_internal_wordpress_code_with_uppercase_is_exposed(self):
+        # Regressão 2026-12-22: C136 #37 só expôs
+        # unexpected_wordpressautodrafterror, escondendo a causa sanitizada.
+        class WordPressAutoDraftError(ValueError):
+            pass
+        self.assertEqual(
+            _failure_code(WordPressAutoDraftError(
+                "wordpress_http_URLError_other")),
+            "wordpress_http_URLError_other")
+        self.assertEqual(
+            _failure_code(WordPressAutoDraftError(
+                "wordpress_credentials_not_configured")),
+            "wordpress_credentials_not_configured")
+
+    def test_unsanitized_internal_message_stays_hidden(self):
+        class WordPressAutoDraftError(ValueError):
+            pass
+        code = _failure_code(WordPressAutoDraftError(
+            "host secreto.example/token"))
+        self.assertEqual(code, "unexpected_wordpressautodrafterror")
+
     def test_unexpected_exception_without_status(self):
         self.assertEqual(_failure_code(TimeoutError("detalhe externo")),
                          "unexpected_timeouterror")
