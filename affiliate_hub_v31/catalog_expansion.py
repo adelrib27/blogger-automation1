@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .catalog import Catalog, classify, fields, ids_from_url, normalized, utc_now
 from .feed_download import check_feed_url, download_feed
-from .r2_state import R2State, StorageError, verify_database
+from .r2_state import R2State, StorageError, compact_database, verify_database
 from .source_category_index import import_source_categories, source_inventory
 from .taxonomy import classify_title
 from .title_index import has_index, rebuild_index
@@ -187,6 +187,11 @@ def expand(storage: R2State, files: tuple[Path,Path], *,
             if (not categories["products_with_official_source_categories"] or
                 not cat.integrity()):
                 raise CatalogExpansionError("category_index_or_sqlite_integrity_failed")
+        # Compacta antes de salvar (e também no dry-run, para ele prever
+        # o execute): o rebuild do FTS libera páginas que inflam o
+        # arquivo além do cap sem dado lógico novo. Falha fechado se,
+        # mesmo compactado, passar do cap — código traz o tamanho MiB.
+        compact_database(local)
         saved=False
         pending=False
         if execute:
@@ -249,6 +254,7 @@ def expand(storage: R2State, files: tuple[Path,Path], *,
             "universal_index_location":"R2_SIDECAR",
             "universal_sidecar_saved_and_restored":sidecar_saved,
             "search_index_updated":fts_result is not None,
+            "catalog_compacted_before_save":True,
             "existing_products_links_and_review_states_preserved":True,
             "snapshot_saved_and_restored":saved,
             "retention_pending":pending,

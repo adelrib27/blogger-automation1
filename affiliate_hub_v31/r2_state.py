@@ -39,8 +39,11 @@ def sha256_file(path: Path) -> str:
 def verify_database(path: Path):
     if not path.is_file():
         raise StorageError("local_state_missing")
-    if path.stat().st_size > MAX_STATE_BYTES:
-        raise StorageError("local_state_too_large")
+    size = path.stat().st_size
+    if size > MAX_STATE_BYTES:
+        # Só o tamanho inteiro em MiB: decide cap x compactação sem vazar
+        # caminho, bucket ou qualquer detalhe externo.
+        raise StorageError(f"local_state_too_large_{size // (1024 * 1024)}mib")
     try:
         uri = path.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as db:
@@ -48,6 +51,24 @@ def verify_database(path: Path):
                 raise StorageError("sqlite_corruption")
     except sqlite3.DatabaseError:
         raise StorageError("sqlite_corruption") from None
+
+
+def compact_database(path: Path):
+    """Reclama páginas livres (freelist) sem tocar nos dados lógicos.
+
+    A expansão C17 reconstrói o índice FTS e acrescenta categorias; o
+    arquivo pode passar do cap só por páginas liberadas no rebuild.
+    VACUUM reescreve o banco compactado; depois, tamanho e integridade
+    são reverificados fail-closed (cap intacto, nada é apagado).
+    """
+    if not path.is_file():
+        raise StorageError("local_state_missing")
+    try:
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("VACUUM")
+    except sqlite3.DatabaseError:
+        raise StorageError("sqlite_compaction_failed") from None
+    verify_database(path)
 
 
 def validate_manifest(data: dict):

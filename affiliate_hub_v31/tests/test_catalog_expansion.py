@@ -1,5 +1,6 @@
 """C17 — histórico antigo e links não mudam, mesmo se feeds rotacionarem."""
 import csv
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ from affiliate_hub_v31.catalog_expansion import (
     install_original_keys,
 )
 from affiliate_hub_v31.r2_state import (
-    MAX_STATE_BYTES, StorageError, verify_database,
+    MAX_STATE_BYTES, StorageError, compact_database, verify_database,
 )
 from affiliate_hub_v31.source_category_index import browse_source,source_inventory
 from affiliate_hub_v31.title_index import rebuild_index,has_index
@@ -207,7 +208,36 @@ class VerifyDatabaseCodeTests(unittest.TestCase):
                 f.truncate(MAX_STATE_BYTES+1)
             with self.assertRaises(StorageError) as ctx:
                 verify_database(big)
-            self.assertEqual(str(ctx.exception),"local_state_too_large")
+            expected_mib=(MAX_STATE_BYTES+1)//(1024*1024)
+            self.assertEqual(str(ctx.exception),
+                             f"local_state_too_large_{expected_mib}mib")
+            # O código com tamanho segue sanitizado p/ o log do C17.
+            self.assertEqual(
+                _failure_code(ctx.exception),
+                f"storage_local_state_too_large_{expected_mib}mib")
+
+    def test_compact_reclaims_freelist_and_keeps_data(self):
+        with tempfile.TemporaryDirectory() as td:
+            db_path=Path(td)/"catalog.sqlite3"
+            with sqlite3.connect(db_path) as db:
+                db.execute("CREATE TABLE t(v TEXT)")
+                db.executemany("INSERT INTO t VALUES(?)",
+                               [("x"*4096,)]*512)
+                db.execute("DELETE FROM t")
+                db.execute("INSERT INTO t VALUES('sobrevive')")
+            bloated=db_path.stat().st_size
+            compact_database(db_path)
+            self.assertLess(db_path.stat().st_size,bloated)
+            with sqlite3.connect(db_path) as db:
+                self.assertEqual(db.execute("SELECT v FROM t").fetchall(),
+                                 [("sobrevive",)])
+            verify_database(db_path)
+
+    def test_compact_missing_state_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(StorageError) as ctx:
+                compact_database(Path(td)/"ausente.sqlite3")
+            self.assertEqual(str(ctx.exception),"local_state_missing")
 
 
 if __name__=="__main__":
