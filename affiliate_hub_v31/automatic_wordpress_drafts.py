@@ -39,7 +39,34 @@ from .site_request_queue import load_requests
 from .taxonomy import normalize
 from .legacy_cms_collision import audit_candidate_history
 
-def _url_error_category(exc): reason = getattr(exc, "reason", None); return "timeout" if isinstance(reason, (TimeoutError, socket.timeout)) else "dns" if isinstance(reason, socket.gaierror) else "ssl" if isinstance(reason, ssl.SSLError) else "connection_reset" if isinstance(reason, ConnectionResetError) else "other"
+def _url_error_category(exc):
+    # Subcausa sanitizada do URLError (run Oficina #283, 2026-12-22: só
+    # "other", sem distinguir refused/aborted/errno). Nunca expõe
+    # mensagem/host/URL: só categoria fixa, errno inteiro ou nome da
+    # classe da razão (identificador). Prefixo wordpress_http_URLError_
+    # preservado, então continua transitório com retry.
+    reason = getattr(exc, "reason", None)
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return "timeout"
+    if isinstance(reason, socket.gaierror):
+        return "dns"
+    if isinstance(reason, ssl.SSLError):
+        return "ssl"
+    if isinstance(reason, ConnectionResetError):
+        return "connection_reset"
+    if isinstance(reason, ConnectionRefusedError):
+        return "connection_refused"
+    if isinstance(reason, ConnectionAbortedError):
+        return "connection_aborted"
+    if isinstance(reason, BrokenPipeError):
+        return "broken_pipe"
+    if isinstance(reason, OSError) and isinstance(reason.errno, int):
+        return f"oserror_{reason.errno}"
+    if isinstance(reason, BaseException):
+        name = type(reason).__name__
+        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,40}", name):
+            return f"other_{name}"
+    return "other"
 
 class WordPressAutoDraftError(ValueError):
     pass
