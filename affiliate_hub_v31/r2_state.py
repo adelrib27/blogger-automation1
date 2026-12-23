@@ -20,7 +20,10 @@ POINTER = PREFIX + "/CURRENT.json"
 # O histórico já ocupa ~1.053 GB; ampliar cap com verificação SHA/integridade
 # permite crescimento cumulativo dos feeds sem anexar o índice universal.
 # A indexação de facetas é um arquivo R2 separado, não eleva este limite.
-MAX_STATE_BYTES = 2 * 1024 * 1024 * 1024
+# 2026-12-22: catálogo compactado (VACUUM) mediu 2.127 MiB no C17 #15,
+# acima do cap anterior de 2 GiB mesmo sem freelist — dado lógico real.
+# Cap de 3 GiB dá ~45% de folga; retenção guarda só atual+anterior no R2.
+MAX_STATE_BYTES = 3 * 1024 * 1024 * 1024
 SNAPSHOT_RE = re.compile(r"v31-editorial/snapshots/\d{8}T\d{6}Z-[0-9a-f]{16}\.sqlite3")
 
 
