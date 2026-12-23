@@ -22,6 +22,24 @@ class HistoryUrlErrorCategoryTests(unittest.TestCase):
         self.assertTrue(history_error_is_transient(ReviewedDraftError("wordpress_http_URLError_timeout")))
         self.assertTrue(history_error_is_transient(ReviewedDraftError("wordpress_http_URLError_other")))
 
+    def test_refused_aborted_broken_pipe(self):
+        self.assertEqual(_url_error_category(urllib.error.URLError(ConnectionRefusedError())), "connection_refused")
+        self.assertEqual(_url_error_category(urllib.error.URLError(ConnectionAbortedError())), "connection_aborted")
+        self.assertEqual(_url_error_category(urllib.error.URLError(BrokenPipeError())), "broken_pipe")
+
+    def test_oserror_errno_and_reason_class(self):
+        self.assertEqual(_url_error_category(urllib.error.URLError(OSError(101, "net unreachable"))), "oserror_101")
+        self.assertEqual(_url_error_category(urllib.error.URLError(ValueError("x"))), "other_ValueError")
+        # mensagem da razão nunca vaza para a categoria
+        cat = _url_error_category(urllib.error.URLError(OSError(110, "host secreto")))
+        self.assertNotIn("secreto", cat)
+
+    def test_new_categories_stay_transient(self):
+        for code in ("wordpress_http_URLError_connection_refused",
+                     "wordpress_http_URLError_oserror_101",
+                     "wordpress_http_URLError_other_ValueError"):
+            self.assertTrue(history_error_is_transient(ReviewedDraftError(code)))
+
 
 if __name__ == "__main__":
     unittest.main()
