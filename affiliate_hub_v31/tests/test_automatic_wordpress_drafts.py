@@ -334,6 +334,24 @@ class WordPressUniversalDraftTests(unittest.TestCase):
                       writer=invalid,catalog=cat)
         self.assertEqual(wp.writes,[])
 
+    def test_wp_editorial_claim_failure_names_static_category_only(self):
+        cases={
+            "testamos o produto com calma":"tested_by_us",
+            "é totalmente seguro para todos":"absolute_safety",
+            "materiais resistentes a bactérias":"antibacterial",
+            "garante durabilidade por anos":"guaranteed_result",
+            "reduz o tempo de limpeza":"reduction_claim",
+            "é o mais vendido da categoria":"popularity_claim",
+            "a instalação é fácil":"easy_install_claim",
+        }
+        for phrase,category in cases.items():
+            rows=paras()
+            rows[0]+=" "+phrase.capitalize()+"."
+            with self.assertRaisesRegex(
+                    m.WordPressAutoDraftError,
+                    "wordpress_editorial_claim_unverified_"+category+"$"):
+                m.validate_wordpress_paragraphs(rows,product_title=TITLE)
+
     def test_wp_editorial_gate_rejects_unverified_product_title_and_html(self):
         unsafe=paras()
         long_title="Escorredor de Louças Dobrável Compacto Plástico Resistente Dr Util"

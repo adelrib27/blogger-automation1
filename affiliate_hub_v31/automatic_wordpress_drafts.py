@@ -385,14 +385,24 @@ def _normalized_editorial_text(value: str) -> str:
 # comprovadas pelo catálogo são recusadas antes de escrever no WordPress.
 # Um gate regex não é validação factual completa; a publicação LIVE ainda
 # exige aprovação separada.
+# Cada padrão tem um nome estático de categoria: o código de falha expõe só
+# a categoria (ex.: wordpress_editorial_claim_unverified_antibacterial),
+# nunca o texto do parágrafo. Gate e padrões inalterados.
 _UNSUPPORTED_EDITORIAL_CLAIMS = (
-    r"\b(?:nos testamos|testamos o produto|em nossos testes|comprovamos)\b",
-    r"\b(?:100\s*% seguro|totalmente seguro|seguranca garantida)\b",
-    r"\b(?:antibacterian[oa]s?|bactericidas?|resistente[s]? a bacterias)\b",
-    r"\b(?:garante|garantem)\s+(?:a\s+)?(?:durabilidade|seguranca|resultado)\b",
-    r"\b(?:reduz|economiza|elimina|evita)\w*\b.{0,65}\b(?:tempo|esforco|bacterias|odores|acidentes)\b",
-    r"\b(?:tem se destacado|opcao popular|mais vendido|melhor do mercado)\b",
-    r"\b(?:instalacao|montagem|fixacao)\s+(?:e|ser[aá])\s+(?:facil|simples|segura)\b",
+    ("tested_by_us",
+     r"\b(?:nos testamos|testamos o produto|em nossos testes|comprovamos)\b"),
+    ("absolute_safety",
+     r"\b(?:100\s*% seguro|totalmente seguro|seguranca garantida)\b"),
+    ("antibacterial",
+     r"\b(?:antibacterian[oa]s?|bactericidas?|resistente[s]? a bacterias)\b"),
+    ("guaranteed_result",
+     r"\b(?:garante|garantem)\s+(?:a\s+)?(?:durabilidade|seguranca|resultado)\b"),
+    ("reduction_claim",
+     r"\b(?:reduz|economiza|elimina|evita)\w*\b.{0,65}\b(?:tempo|esforco|bacterias|odores|acidentes)\b"),
+    ("popularity_claim",
+     r"\b(?:tem se destacado|opcao popular|mais vendido|melhor do mercado)\b"),
+    ("easy_install_claim",
+     r"\b(?:instalacao|montagem|fixacao)\s+(?:e|ser[aá])\s+(?:facil|simples|segura)\b"),
 )
 
 
@@ -423,8 +433,10 @@ def validate_wordpress_paragraphs(paragraphs: list[str], *,
                 or "https://" in text.lower() or "R$" in text
                 or re.search(r"\bcompre agora\b", fold)):
             raise WordPressAutoDraftError("wordpress_editorial_html_or_sales")
-        if any(re.search(pattern, fold) for pattern in _UNSUPPORTED_EDITORIAL_CLAIMS):
-            raise WordPressAutoDraftError("wordpress_editorial_claim_unverified")
+        for claim_name, pattern in _UNSUPPORTED_EDITORIAL_CLAIMS:
+            if re.search(pattern, fold):
+                raise WordPressAutoDraftError(
+                    "wordpress_editorial_claim_unverified_"+claim_name)
         cleaned.append(text)
     full_text = " ".join(cleaned)
     if not 420 <= len(full_text.split()) <= 1250:
