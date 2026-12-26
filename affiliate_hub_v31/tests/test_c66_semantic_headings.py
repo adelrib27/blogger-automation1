@@ -20,6 +20,16 @@ class EditorialHeadingOrderTests(unittest.TestCase):
         self.assertIn("7) como conferir",src)
         self.assertIn("8) conclusão",src)
         self.assertIn('"minItems":8,"maxItems":8',src)
+        # O prompt precisa proibir as alegações que o gate editorial
+        # recusa; sem isso o modelo as repete nas retentativas e o run
+        # falha fechado (Universal #38: reduction_claim).
+        for marker in ("reduz, economiza, elimina ou evita tempo",
+                       "antibacteriana/bactericida",
+                       "segurança total ou garantida",
+                       "mais vendido",
+                       "instalação/montagem/fixação",
+                       "testado/comprovado"):
+            self.assertIn(marker,src)
 
     def test_shared_eight_headings_match_real_ai_order(self):
         h=blogger.editorial_headings(8)

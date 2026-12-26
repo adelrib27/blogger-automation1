@@ -258,6 +258,18 @@ def generate_original_paragraphs(*,product_name:str,topic:str,
         "Não invente "
         "preço, descontos, avaliações, estoque, especificações não "
         "informadas, certificados, relatos pessoais ou marcas distintas. "
+        # Espelha as categorias do gate editorial (automatic_wordpress_drafts):
+        # sem esta proibição explícita o modelo repete a alegação nas
+        # retentativas e o run inteiro falha fechado (Universal #38,
+        # claim_unverified:reduction_claim). Gate inalterado.
+        "Nunca afirme benefício não comprovado: proibido dizer que o "
+        "produto reduz, economiza, elimina ou evita tempo, esforço, "
+        "bactérias, odores ou acidentes; proibido alegar ação "
+        "antibacteriana/bactericida, segurança total ou garantida, "
+        "durabilidade/resultado garantidos, popularidade (mais vendido, "
+        "melhor do mercado, opção popular), instalação/montagem/fixação "
+        "fácil, simples ou segura, ou que algo foi testado/comprovado. "
+        "Descreva apenas critérios de escolha e o que conferir no anúncio. "
         "Não insira links nem chamadas para comprar (serão agregados "
         "com dados verificados do catálogo). "
         "Use o nome do produto somente como contexto para entender a categoria: "
