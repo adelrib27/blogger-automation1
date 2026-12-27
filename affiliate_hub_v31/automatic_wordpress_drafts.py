@@ -18,7 +18,7 @@ import html
 import json
 import os
 import re
-import socket; import ssl; import tempfile
+import socket; import ssl; import tempfile; import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -141,11 +141,34 @@ class WordPressRestClient:
             data=json.dumps(body,ensure_ascii=False).encode("utf-8")
         request=urllib.request.Request(
             url,headers=headers,method=method,data=data)
-        try:
-            with urllib.request.urlopen(request,timeout=35) as resp:
-                self._last_wp_total_pages=resp.headers.get("X-WP-TotalPages")
-                payload=json.loads(resp.read().decode("utf-8","replace"))
-        except Exception as exc:
+        # GET é idempotente: falha transitória de rede do runner
+        # (ex.: URLError oserror_101 nos runs Universal #35/#39) não pode
+        # matar o run diário inteiro numa única tentativa. POST nunca é
+        # repetido (risco de duplicar rascunho); HTTP 4xx também não.
+        attempts=3 if method=="GET" else 1
+        payload=None
+        exc_final=None
+        fetched=False
+        for attempt in range(attempts):
+            try:
+                with urllib.request.urlopen(request,timeout=35) as resp:
+                    self._last_wp_total_pages=resp.headers.get("X-WP-TotalPages")
+                    payload=json.loads(resp.read().decode("utf-8","replace"))
+                    fetched=True
+                break
+            except Exception as exc:
+                status=getattr(exc,"code",None)
+                transient=(
+                    isinstance(exc,(TimeoutError,ConnectionError))
+                    or (isinstance(exc,urllib.error.URLError)
+                        and not (type(status) is int and 400<=status<500
+                                 and status!=429)))
+                if attempt+1>=attempts or not transient:
+                    exc_final=exc
+                    break
+                time.sleep(2 if attempt==0 else 5)
+        if not fetched:
+            exc=exc_final
             # Não imprimir senha, URL completa, headers nem corpo.
             # C187: o status HTTP distingue credencial recusada (401/403)
             # de instabilidade transitória (429/5xx) sem expor a resposta.

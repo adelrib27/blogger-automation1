@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -455,6 +456,62 @@ def test_rest_client_posts_only_draft(self):
         self.assertEqual(calls[0][0],"POST")
         self.assertEqual(calls[0][2]["status"],"draft")
         self.assertNotIn("publish",json.dumps(calls[0][2]))
+
+
+class WordPressRestClientRetryTests(unittest.TestCase):
+    def test_rest_client_get_retries_transient_network_error(self):
+        # Run Universal #39 (27/12): URLError oserror_101 numa única
+        # tentativa matou o run diário; GET idempotente deve repetir.
+        client=m.WordPressRestClient(base_url=HOME,
+            username="editor",application_password="x")
+        class Resp:
+            headers={}
+            def __enter__(self): return self
+            def __exit__(self,*a): return False
+            def read(self): return b'{"url":"'+HOME.encode()+b'"}'
+        calls=[]
+        def flaky(request,timeout=None):
+            calls.append(request.method)
+            if len(calls)<3:
+                raise urllib.error.URLError(OSError(101,"unreachable"))
+            return Resp()
+        with patch.object(m.urllib.request,"urlopen",side_effect=flaky), \
+             patch.object(m.time,"sleep",return_value=None):
+            result=client._call("GET","/wp-json/wp/v2/settings")
+        self.assertEqual(result["url"],HOME)
+        self.assertEqual(calls,["GET","GET","GET"])
+
+    def test_rest_client_post_never_retries(self):
+        client=m.WordPressRestClient(base_url=HOME,
+            username="editor",application_password="x")
+        calls=[]
+        def down(request,timeout=None):
+            calls.append(request.method)
+            raise urllib.error.URLError(OSError(101,"unreachable"))
+        with patch.object(m.urllib.request,"urlopen",side_effect=down), \
+             patch.object(m.time,"sleep",return_value=None):
+            with self.assertRaises(m.WordPressAutoDraftError) as ctx:
+                client._call("POST","/wp-json/wp/v2/posts",
+                             {"status":"draft"})
+        self.assertEqual(str(ctx.exception),
+                         "wordpress_http_URLError_oserror_101")
+        self.assertEqual(calls,["POST"])
+
+    def test_rest_client_get_does_not_retry_http_401(self):
+        client=m.WordPressRestClient(base_url=HOME,
+            username="editor",application_password="x")
+        calls=[]
+        def denied(request,timeout=None):
+            calls.append(request.method)
+            raise urllib.error.HTTPError(
+                request.full_url,401,"denied",None,None)
+        with patch.object(m.urllib.request,"urlopen",side_effect=denied), \
+             patch.object(m.time,"sleep",return_value=None):
+            with self.assertRaises(m.WordPressAutoDraftError) as ctx:
+                client._call("GET","/wp-json/wp/v2/settings")
+        self.assertEqual(str(ctx.exception),"wordpress_http_401")
+        self.assertEqual(calls,["GET"])
+
 
 if __name__=="__main__":
     unittest.main()
